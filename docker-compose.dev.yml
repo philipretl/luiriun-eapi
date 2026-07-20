@@ -1,0 +1,35 @@
+# ==============================================================================
+# Perfil de DESARROLLO — hot-reload por bind mount (sin reconstruir la imagen)
+# ==============================================================================
+# Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Qué hace:
+#   - Monta ./src (y config) del host dentro del contenedor: los cambios de
+#     código se reflejan al instante. `nest --watch` recompila y reinicia el
+#     proceso automáticamente. NO hay que reconstruir la imagen por cada cambio.
+#   - Crea/actualiza las tablas con `prisma db push` al arrancar.
+#
+# Nota sobre variables de entorno: las env vars se leen una sola vez al iniciar
+# el proceso (esto es así en cualquier runtime, no solo Docker). El código sí
+# hace hot-reload; para un cambio en .env basta reiniciar el proceso:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# (compose detecta el cambio del env_file y recrea solo este contenedor, ~2s).
+services:
+  einvoicing:
+    build:
+      target: builder # etapa con dev-deps + nest CLI + fuentes
+    command: sh -c "npx prisma db push --accept-data-loss --skip-generate && pnpm start:dev"
+    environment:
+      # Polling: en bind mounts (sobre todo macOS/Windows) los eventos de
+      # archivo no siempre llegan al contenedor; el polling garantiza que
+      # nest --watch detecte los cambios y recompile.
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '300'
+      WATCHPACK_POLLING: 'true'
+    volumes:
+      - ./src:/app/src
+      - ./prisma:/app/prisma
+      - ./nest-cli.json:/app/nest-cli.json
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./tsconfig.build.json:/app/tsconfig.build.json

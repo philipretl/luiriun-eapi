@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    // Desactivar incremental en el build: nest-cli borra dist/ en cada build,
+    // pero el .tsbuildinfo sobrevive en la raíz y haría que tsc "no emita"
+    // creyendo que nada cambió (deja dist/ sin main.js). Sin incremental,
+    // cada `nest build` emite siempre de forma correcta.
+    "incremental": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "test", "dist", "prisma", "**/*spec.ts"]
+}

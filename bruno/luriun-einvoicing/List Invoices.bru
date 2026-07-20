@@ -1,0 +1,23 @@
+meta {
+  name: List Invoices
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/invoices?limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 20
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Lista paginada por cursor (más recientes primero).
+}

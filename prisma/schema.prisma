@@ -1,0 +1,96 @@
+// Esquema Prisma — luriun-einvoicing
+// MySQL 8. Convenciones heredadas de luriun-api: PK uuid, createdAt/updatedAt,
+// isDeleted, tenantId informativo (scope real en v2 / per-tenant).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  PENDING
+  PROCESSING
+  ISSUED
+  FAILED
+  CANCELLED
+}
+
+enum CallbackStatus {
+  NONE
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Documento fiscal emitido (o en proceso de emisión) hacia un proveedor.
+model Invoice {
+  id             String        @id @default(uuid())
+  tenantId       String // informativo en v1; scope de aislamiento en v2
+  provider       String // 'factus' | 'alegra' | ...
+  idempotencyKey String        @unique // evita doble emisión ante reintentos del emisor
+  referenceCode  String // reference_code enviado al proveedor
+  status         InvoiceStatus @default(PENDING)
+
+  // Payload canónico de entrada, para reintentos y auditoría.
+  requestPayload Json
+
+  // Resultado del proveedor.
+  providerBillNumber  String?
+  cufe                String?  @db.VarChar(255)
+  qrUrl               String?  @db.Text
+  publicUrl           String?  @db.Text
+  pdfUrl              String?  @db.Text
+  xmlUrl              String?  @db.Text
+  providerRawResponse Json?
+  errorCode           String?
+  errorMessage        String?  @db.Text
+
+  attempts       Int            @default(0)
+  callbackUrl    String?        @db.Text
+  callbackStatus CallbackStatus @default(NONE)
+  issuedAt       DateTime?
+
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events InvoiceEvent[]
+
+  @@index([tenantId, status])
+  @@index([provider, providerBillNumber])
+  @@index([referenceCode])
+  @@map("invoices")
+}
+
+/// Bitácora de eventos de una factura (event log de auditoría).
+model InvoiceEvent {
+  id        String   @id @default(uuid())
+  invoiceId String
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type      String // ENQUEUED|PROVIDER_CALLED|ISSUED|FAILED|CALLBACK_SENT|RETRY
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("invoice_events")
+}
+
+/// Caché de catálogos del proveedor (municipios, tributos, unidades, rangos…).
+model ProviderCatalog {
+  id         String   @id @default(uuid())
+  provider   String
+  type       String // 'municipality'|'tribute'|'measurement_unit'|'numbering_range'|...
+  externalId String
+  code       String?
+  name       String
+  raw        Json
+  syncedAt   DateTime @default(now())
+
+  @@unique([provider, type, externalId])
+  @@index([provider, type])
+  @@map("provider_catalogs")
+}

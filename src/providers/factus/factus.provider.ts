@@ -1,0 +1,193 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import axios, { AxiosInstance, isAxiosError } from 'axios';
+import {
+  CanonicalInvoice,
+  CanonicalInvoiceStatus,
+  CanonicalIssueResult,
+  IInvoiceProvider,
+} from '../provider.interface';
+import { FactusConfig } from '../../config/configuration';
+import { FactusAuthService } from './factus-auth.service';
+import { FactusMapper } from './factus.mapper';
+import { FactusBillResponse } from './factus.types';
+
+/**
+ * Factus adapter (implements the canonical IInvoiceProvider contract).
+ * Translates the canonical invoice into Factus's format, sends it to
+ * `POST /v1/bills/validate` and maps the response back to canonical.
+ */
+@Injectable()
+export class FactusProvider implements IInvoiceProvider {
+  readonly key = 'factus';
+  private readonly logger = new Logger(FactusProvider.name);
+  private readonly http: AxiosInstance;
+  /** API version prefix (v1 | v2). The current credentials are V2. */
+  private readonly v: string;
+
+  /** Cache of the "Sales Invoice" numbering range (short TTL). */
+  private salesRangeId?: number;
+  private salesRangeCachedAt = 0;
+  private static readonly RANGE_TTL_MS = 10 * 60 * 1000;
+
+  constructor(
+    private readonly config: ConfigService,
+    private readonly auth: FactusAuthService,
+    private readonly mapper: FactusMapper,
+  ) {
+    const cfg = this.config.getOrThrow<FactusConfig>('factus');
+    this.v = cfg.apiVersion || 'v2';
+    this.http = axios.create({ baseURL: cfg.baseUrl, timeout: 30000 });
+  }
+
+  async issueInvoice(input: CanonicalInvoice): Promise<CanonicalIssueResult> {
+    // The microservice resolves the numbering range automatically: the
+    // client (luriun-api) does not need to know Factus's internal IDs.
+    // If an explicit numberingRangeId is provided, it is honored as an override.
+    const numberingRangeId =
+      input.numberingRangeId && input.numberingRangeId > 0
+        ? input.numberingRangeId
+        : await this.resolveSalesRangeId();
+
+    const payload = this.mapper.toFactusRequest({ ...input, numberingRangeId });
+    const response = await this.authedPost<FactusBillResponse>(
+      `/${this.v}/bills/validate`,
+      payload,
+    );
+    return this.mapper.toCanonicalResult(response);
+  }
+
+  /**
+   * Resolves (and caches) the id of the active "Sales Invoice" numbering
+   * range. Allows an override via the FACTUS_NUMBERING_RANGE_ID env var.
+   */
+  private async resolveSalesRangeId(): Promise<number> {
+    const cfg = this.config.getOrThrow<FactusConfig>('factus');
+    if (cfg.numberingRangeId && cfg.numberingRangeId > 0) {
+      return cfg.numberingRangeId;
+    }
+    const now = Date.now();
+    if (
+      this.salesRangeId &&
+      now - this.salesRangeCachedAt < FactusProvider.RANGE_TTL_MS
+    ) {
+      return this.salesRangeId;
+    }
+
+    const ranges = await this.fetchNumberingRanges();
+    const sales = ranges.find(
+      (r) =>
+        r?.is_active &&
+        typeof r.document === 'string' &&
+        r.document.toLowerCase().includes('factura de venta'),
+    );
+    if (!sales?.id) {
+      throw new Error(
+        'No se encontró un rango de numeración activo de "Factura de Venta" en la cuenta Factus. ' +
+          'Configura FACTUS_NUMBERING_RANGE_ID o crea el rango en Factus.',
+      );
+    }
+    this.salesRangeId = Number(sales.id);
+    this.salesRangeCachedAt = now;
+    this.logger.log(
+      `Rango de numeración de venta resuelto: ${this.salesRangeId} (${sales.prefix ?? ''}).`,
+    );
+    return this.salesRangeId;
+  }
+
+  private async fetchNumberingRanges(): Promise<
+    Array<{
+      id: number;
+      document?: string;
+      prefix?: string;
+      is_active?: boolean;
+    }>
+  > {
+    const token = await this.auth.getToken();
+    const { data } = await this.http.get(`/${this.v}/numbering-ranges`, {
+      headers: this.headers(token),
+    });
+    // Factus structure: { status, message, data: { data: [...], pagination } }
+    const d = data as { data?: { data?: unknown[] } | unknown[] };
+    const inner = (d?.data as { data?: unknown[] })?.data ?? d?.data ?? [];
+    return (Array.isArray(inner) ? inner : []) as Array<{
+      id: number;
+      document?: string;
+      prefix?: string;
+      is_active?: boolean;
+    }>;
+  }
+
+  async getInvoice(
+    providerBillNumber: string,
+  ): Promise<CanonicalInvoiceStatus> {
+    const token = await this.auth.getToken();
+    const { data } = await this.http.get<FactusBillResponse>(
+      `/${this.v}/bills/show/${encodeURIComponent(providerBillNumber)}`,
+      { headers: this.headers(token) },
+    );
+    return {
+      providerBillNumber,
+      status: String(data.status ?? 'unknown'),
+      raw: data,
+    };
+  }
+
+  async downloadPdf(providerBillNumber: string): Promise<{ url: string }> {
+    // Factus exposes download by number; we return the authenticated URL.
+    const cfg = this.config.getOrThrow<FactusConfig>('factus');
+    return {
+      url: `${cfg.baseUrl}/${this.v}/bills/download-pdf/${encodeURIComponent(providerBillNumber)}`,
+    };
+  }
+
+  /**
+   * Lists the account's numbering ranges (to find the valid
+   * numbering_range_id to use when issuing).
+   */
+  async listNumberingRanges(): Promise<unknown> {
+    const token = await this.auth.getToken();
+    const { data } = await this.http.get(`/${this.v}/numbering-ranges`, {
+      headers: this.headers(token),
+    });
+    return data;
+  }
+
+  private headers(token: string): Record<string, string> {
+    return {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+  }
+
+  /**
+   * Authenticated POST with a single retry on 401 (expired token):
+   * invalidates the token, re-authenticates and retries once.
+   */
+  private async authedPost<T>(path: string, body: unknown): Promise<T> {
+    try {
+      const token = await this.auth.getToken();
+      const { data } = await this.http.post<T>(path, body, {
+        headers: this.headers(token),
+      });
+      return data;
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 401) {
+        this.logger.warn('401 de Factus; re-autenticando y reintentando.');
+        this.auth.invalidate();
+        const token = await this.auth.getToken();
+        const { data } = await this.http.post<T>(path, body, {
+          headers: this.headers(token),
+        });
+        return data;
+      }
+      // Propagates the provider's detail for diagnostics/errorMessage.
+      if (isAxiosError(err) && err.response) {
+        const detail = JSON.stringify(err.response.data);
+        throw new Error(`Factus respondió ${err.response.status}: ${detail}`);
+      }
+      throw err;
+    }
+  }
+}

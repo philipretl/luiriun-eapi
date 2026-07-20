@@ -1,0 +1,32 @@
+/**
+ * Typed translation keys. No `throw` uses hardcoded strings;
+ * they all reference one of these keys (luriun-api convention).
+ */
+export const TRANSLATION_KEYS = {
+  COMMON: {
+    SUCCESS: {
+      OK: 'common.success.ok',
+    },
+    ERRORS: {
+      INTERNAL: 'common.errors.internal',
+      UNAUTHORIZED: 'common.errors.unauthorized',
+    },
+  },
+  PROVIDERS: {
+    ERRORS: {
+      NOT_FOUND: 'providers.errors.not_found',
+      NOT_CONFIGURED: 'providers.errors.not_configured',
+      AUTH_FAILED: 'providers.errors.auth_failed',
+    },
+  },
+  INVOICES: {
+    SUCCESS: {
+      ENQUEUED: 'invoices.success.enqueued',
+      FOUND: 'invoices.success.found',
+    },
+    ERRORS: {
+      NOT_FOUND: 'invoices.errors.not_found',
+      DUPLICATE: 'invoices.errors.duplicate',
+    },
+  },
+} as const;

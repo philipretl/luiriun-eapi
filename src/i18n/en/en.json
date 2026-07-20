@@ -1,0 +1,26 @@
+{
+  "common": {
+    "success": { "ok": "Operation successful" },
+    "errors": {
+      "internal": "An internal error occurred",
+      "unauthorized": "Unauthorized"
+    }
+  },
+  "providers": {
+    "errors": {
+      "not_found": "Invoicing provider '{provider}' not found",
+      "not_configured": "Provider '{provider}' is not properly configured",
+      "auth_failed": "Authentication with provider '{provider}' failed"
+    }
+  },
+  "invoices": {
+    "success": {
+      "enqueued": "Invoice enqueued for issuance",
+      "found": "Invoice(s) found"
+    },
+    "errors": {
+      "not_found": "Invoice not found",
+      "duplicate": "An invoice with that idempotency key already exists"
+    }
+  }
+}

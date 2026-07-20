@@ -1,0 +1,16 @@
+meta {
+  name: Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+docs {
+  Liveness/readiness. Público (no requiere token). Muestra estado de DB,
+  proveedores y observadores registrados.
+}

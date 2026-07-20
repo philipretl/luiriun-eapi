@@ -1,0 +1,20 @@
+meta {
+  name: Get Invoice
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/invoices/{{invoiceId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Consulta el estado de la factura creada. Repite hasta ver `status: ISSUED`
+  (con `cufe`/`publicUrl`) o `FAILED` (con `errorMessage`).
+}

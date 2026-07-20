@@ -1,0 +1,20 @@
+meta {
+  name: Factus Numbering Ranges
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/factus/numbering-ranges
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Lista los rangos de numeración de TU cuenta Factus. Usa el `id` que aparezca
+  aquí como `numberingRangeId` en **Create Invoice**.
+}

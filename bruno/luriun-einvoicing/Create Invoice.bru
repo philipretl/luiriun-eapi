@@ -1,0 +1,86 @@
+meta {
+  name: Create Invoice
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/invoices
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+  X-Idempotency-Key: {{idemKey}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "tenantId": "demo-tenant",
+    "provider": "factus",
+    "referenceCode": "SALE-{{idemKey}}",
+    "observation": "Factura de prueba desde Bruno",
+    "total": 59500,
+    "seller": {
+      "name": "Beto Vendedor",
+      "email": "vendedor@demo.test"
+    },
+    "paymentDetails": [
+      {
+        "paymentForm": 1,
+        "paymentMethodCode": "10",
+        "amount": "59500"
+      }
+    ],
+    "customer": {
+      "identificationDocumentCode": "31",
+      "identification": "123456789",
+      "company": "Cliente De Prueba SAS",
+      "tradeName": "Cliente De Prueba",
+      "email": "cliente@demo.test",
+      "phone": "3001234567",
+      "address": "Calle 1 # 2-68",
+      "legalOrganizationCode": "1",
+      "tributeCode": "ZZ",
+      "countryCode": "CO",
+      "municipalityCode": "68679"
+    },
+    "items": [
+      {
+        "codeReference": "P-001",
+        "name": "Producto de prueba",
+        "quantity": 1,
+        "price": 50000,
+        "discountRate": 0,
+        "unitMeasureCode": "94",
+        "standardCode": "999",
+        "taxes": [
+          { "code": "01", "rate": "19.00" }
+        ]
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.id) {
+    bru.setVar('invoiceId', res.body.data.id);
+  }
+}
+
+docs {
+  Emite una factura (Factus v2, async). Responde 202 con data.id.
+
+  El `numberingRangeId` YA NO se envía: el microservicio resuelve solo el rango
+  de "Factura de Venta" activo de la cuenta Factus (y lo cachea). Se puede forzar
+  uno con la env FACTUS_NUMBERING_RANGE_ID o enviando "numberingRangeId" en el body.
+
+  Códigos (ejemplo oficial v2): identification_document_code 31 (NIT),
+  legal_organization_code 1, tribute_code ZZ, unit_measure_code 94,
+  standard_code 999, tax 01 (IVA) 19%.
+}

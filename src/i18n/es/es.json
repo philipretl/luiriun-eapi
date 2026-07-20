@@ -1,0 +1,26 @@
+{
+  "common": {
+    "success": { "ok": "Operación exitosa" },
+    "errors": {
+      "internal": "Ocurrió un error interno",
+      "unauthorized": "No autorizado"
+    }
+  },
+  "providers": {
+    "errors": {
+      "not_found": "Proveedor de facturación '{provider}' no encontrado",
+      "not_configured": "El proveedor '{provider}' no está configurado correctamente",
+      "auth_failed": "Falló la autenticación con el proveedor '{provider}'"
+    }
+  },
+  "invoices": {
+    "success": {
+      "enqueued": "Factura encolada para emisión",
+      "found": "Factura(s) encontrada(s)"
+    },
+    "errors": {
+      "not_found": "Factura no encontrada",
+      "duplicate": "Ya existe una factura con esa clave de idempotencia"
+    }
+  }
+}

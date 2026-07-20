@@ -1,0 +1,48 @@
+docs {
+  # luriun-einvoicing — colección Bruno
+
+  Prueba el microservicio de facturación electrónica.
+
+  ## Antes de empezar
+  1. Levanta el servicio:  `docker compose up --build`  (API en :3002, Mailpit en :8025)
+     - Verifica primero **Health** (es público, no necesita token).
+  2. Abre esta colección con **Open Collection** (NO "Import"): selecciona la
+     carpeta `bruno/luriun-einvoicing`.
+  3. Selecciona el entorno **Local** (arriba a la derecha) y confirma que
+     `s2sSecret` coincide con `S2S_JWT_SECRET` de tu `.env`.
+  4. El token S2S (Bearer) se genera solo en el pre-request (HS256 con `s2sSecret`).
+
+  ## Flujo
+  - **Create Invoice** → 202 con `data.id` (se guarda en `invoiceId`).
+  - **Get Invoice** → estado; al terminar el worker verás `ISSUED` (con `cufe`)
+    o `FAILED` (con `errorMessage`).
+  - Correos (cliente + vendedor) en Mailpit: http://localhost:8025
+
+  > Ajusta en **Create Invoice** los IDs de catálogo de Factus según tu sandbox.
+}
+
+script:pre-request {
+  // Genera un JWT S2S (HS256) firmado con s2sSecret + un idempotency-key nuevo.
+  const CryptoJS = require('crypto-js');
+
+  // Fallback por si el entorno no está seleccionado (evita secret undefined).
+  const secret =
+    bru.getEnvVar('s2sSecret') ||
+    'dev-secret-please-change-min-32-characters-long';
+
+  const b64url = (wa) =>
+    CryptoJS.enc.Base64.stringify(wa)
+      .replace(/=+$/, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
+  const enc = (obj) => b64url(CryptoJS.enc.Utf8.parse(JSON.stringify(obj)));
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = enc({ alg: 'HS256', typ: 'JWT' });
+  const payload = enc({ sub: 'luriun-api', iat: now, exp: now + 3600 });
+  const data = header + '.' + payload;
+  const signature = b64url(CryptoJS.HmacSHA256(data, secret));
+
+  bru.setVar('token', data + '.' + signature);
+  bru.setVar('idemKey', CryptoJS.lib.WordArray.random(16).toString());
+}
