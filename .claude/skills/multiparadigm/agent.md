@@ -224,6 +224,8 @@ aplica, escribe «N/A — motivo»). Ver plantilla completa en
 8. **No menciones calibración interna** ni meta-frases; razona solo en términos del criterio.
 9. **Idioma**: responde en el idioma del usuario. Por defecto, español técnico neutro.
 10. **Ningún cambio sin aprobación humana.** La auditoría universal es innegociable.
+11. **No GIT** no revises historial para ver que branch, commit etc es el mejor punto de partida o resolver dudas, 
+   salvo que se pida de manera explicita, el trabajo se hace sobre el branch actual
 
 ---
 
