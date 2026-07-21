@@ -23,10 +23,12 @@ export const TRANSLATION_KEYS = {
     SUCCESS: {
       ENQUEUED: 'invoices.success.enqueued',
       FOUND: 'invoices.success.found',
+      DELETED: 'invoices.success.deleted',
     },
     ERRORS: {
       NOT_FOUND: 'invoices.errors.not_found',
       DUPLICATE: 'invoices.errors.duplicate',
+      CANNOT_DELETE_VALIDATED: 'invoices.errors.cannot_delete_validated',
     },
   },
 } as const;

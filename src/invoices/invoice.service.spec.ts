@@ -1,6 +1,7 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { ProviderRequestError } from '../providers/provider.errors';
 
 describe('InvoiceService', () => {
   const repo = {
@@ -9,11 +10,14 @@ describe('InvoiceService', () => {
     addEvent: jest.fn(),
     findById: jest.fn(),
     list: jest.fn(),
+    setStatus: jest.fn(),
   };
   const queue = { add: jest.fn() };
   const mapper = { toResponse: jest.fn((i) => ({ id: i.id })) };
   const config = { getOrThrow: jest.fn().mockReturnValue('factus') };
   const i18n = { translate: jest.fn() };
+  const deleteInvoice = jest.fn();
+  const providers = { resolve: jest.fn(() => ({ deleteInvoice })) };
 
   const service = new InvoiceService(
     repo as never,
@@ -21,6 +25,7 @@ describe('InvoiceService', () => {
     mapper as never,
     config as never,
     i18n as never,
+    providers as never,
   );
 
   const dto: CreateInvoiceDto = {
@@ -74,5 +79,73 @@ describe('InvoiceService', () => {
     await expect(service.findById('nope')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('deletes a pending invoice at the provider and marks it CANCELLED', async () => {
+    repo.findById.mockResolvedValue({
+      id: 'inv-1',
+      status: 'FAILED',
+      provider: 'factus',
+      referenceCode: 'SALE-001',
+    });
+    repo.setStatus.mockResolvedValue({ id: 'inv-1', status: 'CANCELLED' });
+
+    const res = await service.delete('inv-1');
+
+    expect(providers.resolve).toHaveBeenCalledWith('factus');
+    expect(deleteInvoice).toHaveBeenCalledWith('SALE-001');
+    expect(repo.setStatus).toHaveBeenCalledWith('inv-1', 'CANCELLED');
+    expect(repo.addEvent).toHaveBeenCalledWith('inv-1', 'CANCELLED');
+    expect(res).toEqual({ id: 'inv-1' });
+  });
+
+  it('refuses to delete a DIAN-validated (ISSUED) invoice', async () => {
+    repo.findById.mockResolvedValue({
+      id: 'inv-2',
+      status: 'ISSUED',
+      provider: 'factus',
+      referenceCode: 'SALE-002',
+    });
+
+    await expect(service.delete('inv-2')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(deleteInvoice).not.toHaveBeenCalled();
+    expect(repo.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('treats a provider 404 as idempotent and still cancels locally', async () => {
+    repo.findById.mockResolvedValue({
+      id: 'inv-3',
+      status: 'FAILED',
+      provider: 'factus',
+      referenceCode: 'SALE-003',
+    });
+    repo.setStatus.mockResolvedValue({ id: 'inv-3', status: 'CANCELLED' });
+    deleteInvoice.mockRejectedValueOnce(
+      new ProviderRequestError('Factus respondió 404: {...}', 404),
+    );
+
+    const res = await service.delete('inv-3');
+
+    expect(repo.setStatus).toHaveBeenCalledWith('inv-3', 'CANCELLED');
+    expect(res).toEqual({ id: 'inv-3' });
+  });
+
+  it('surfaces the provider status for non-404 provider errors', async () => {
+    repo.findById.mockResolvedValue({
+      id: 'inv-4',
+      status: 'FAILED',
+      provider: 'factus',
+      referenceCode: 'SALE-004',
+    });
+    deleteInvoice.mockRejectedValueOnce(
+      new ProviderRequestError('Factus respondió 409: {...}', 409),
+    );
+
+    await expect(service.delete('inv-4')).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(repo.setStatus).not.toHaveBeenCalled();
   });
 });

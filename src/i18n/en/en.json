@@ -16,11 +16,13 @@
   "invoices": {
     "success": {
       "enqueued": "Invoice enqueued for issuance",
-      "found": "Invoice(s) found"
+      "found": "Invoice(s) found",
+      "deleted": "Invoice deleted successfully"
     },
     "errors": {
       "not_found": "Invoice not found",
-      "duplicate": "An invoice with that idempotency key already exists"
+      "duplicate": "An invoice with that idempotency key already exists",
+      "cannot_delete_validated": "A DIAN-validated invoice cannot be deleted"
     }
   }
 }

@@ -11,6 +11,7 @@ import { FactusConfig } from '../../config/configuration';
 import { FactusAuthService } from './factus-auth.service';
 import { FactusMapper } from './factus.mapper';
 import { FactusBillResponse } from './factus.types';
+import { ProviderRequestError } from '../provider.errors';
 
 /**
  * Factus adapter (implements the canonical IInvoiceProvider contract).
@@ -118,6 +119,17 @@ export class FactusProvider implements IInvoiceProvider {
     }>;
   }
 
+  /**
+   * Deletes a bill by its `reference_code`. Only works while the bill is NOT
+   * yet validated by the DIAN (i.e. pending). Useful to unblock the 409
+   * "Se encontró una factura pendiente por enviar a la DIAN".
+   */
+  async deleteInvoice(referenceCode: string): Promise<unknown> {
+    return this.authedDelete<unknown>(
+      `/${this.v}/bills/destroy/reference/${encodeURIComponent(referenceCode)}`,
+    );
+  }
+
   async getInvoice(
     providerBillNumber: string,
   ): Promise<CanonicalInvoiceStatus> {
@@ -185,7 +197,45 @@ export class FactusProvider implements IInvoiceProvider {
       // Propagates the provider's detail for diagnostics/errorMessage.
       if (isAxiosError(err) && err.response) {
         const detail = JSON.stringify(err.response.data);
-        throw new Error(`Factus respondió ${err.response.status}: ${detail}`);
+        throw new ProviderRequestError(
+          `Factus respondió ${err.response.status}: ${detail}`,
+          err.response.status,
+          err.response.data,
+        );
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Authenticated DELETE with a single retry on 401 (expired token):
+   * invalidates the token, re-authenticates and retries once.
+   */
+  private async authedDelete<T>(path: string): Promise<T> {
+    try {
+      const token = await this.auth.getToken();
+      const { data } = await this.http.delete<T>(path, {
+        headers: this.headers(token),
+      });
+      return data;
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 401) {
+        this.logger.warn('401 de Factus; re-autenticando y reintentando.');
+        this.auth.invalidate();
+        const token = await this.auth.getToken();
+        const { data } = await this.http.delete<T>(path, {
+          headers: this.headers(token),
+        });
+        return data;
+      }
+      // Propagates the provider's detail for diagnostics/errorMessage.
+      if (isAxiosError(err) && err.response) {
+        const detail = JSON.stringify(err.response.data);
+        throw new ProviderRequestError(
+          `Factus respondió ${err.response.status}: ${detail}`,
+          err.response.status,
+          err.response.data,
+        );
       }
       throw err;
     }

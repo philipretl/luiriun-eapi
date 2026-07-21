@@ -72,13 +72,18 @@ export class FactusMapper {
     const str = (v: unknown): string | undefined =>
       v === undefined || v === null ? undefined : String(v);
 
+    // Factus nests QR/public URLs under `links`; fall back to the top level
+    // in case a different endpoint/version returns them flat.
+    const links = (bill.links ?? {}) as Record<string, unknown>;
+
     return {
       providerBillNumber: str(bill.number) ?? str(bill.name),
       cufe: str(bill.cufe) ?? str(bill.cude),
-      qrUrl: str(bill.qr) ?? str(bill.qr_image),
-      publicUrl: str(bill.public_url) ?? str(bill.validation_url),
-      pdfUrl: str(bill.pdf_url),
-      xmlUrl: str(bill.xml_url),
+      qrUrl: str(links.qr) ?? str(bill.qr) ?? str(bill.qr_image),
+      publicUrl:
+        str(links.public_url) ?? str(bill.public_url) ?? str(bill.validation_url),
+      pdfUrl: str(links.pdf_url) ?? str(bill.pdf_url),
+      xmlUrl: str(links.xml_url) ?? str(bill.xml_url),
       raw: response,
     };
   }

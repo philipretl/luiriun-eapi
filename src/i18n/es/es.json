@@ -16,11 +16,13 @@
   "invoices": {
     "success": {
       "enqueued": "Factura encolada para emisión",
-      "found": "Factura(s) encontrada(s)"
+      "found": "Factura(s) encontrada(s)",
+      "deleted": "Factura eliminada correctamente"
     },
     "errors": {
       "not_found": "Factura no encontrada",
-      "duplicate": "Ya existe una factura con esa clave de idempotencia"
+      "duplicate": "Ya existe una factura con esa clave de idempotencia",
+      "cannot_delete_validated": "No se puede eliminar una factura ya validada por la DIAN"
     }
   }
 }

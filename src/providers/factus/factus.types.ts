@@ -64,13 +64,21 @@ export interface FactusBillRequest {
 
 /**
  * Creation/validation response. The exact shape is read defensively
- * (`data.bill.*` with fallbacks).
+ * (`data.bill.*` with fallbacks). QR/public/PDF URLs arrive nested under
+ * `data.links` in the v2 validate response.
  */
 export interface FactusBillResponse {
   status?: string;
   message?: string;
   data?: {
     bill?: Record<string, unknown>;
+    links?: {
+      qr?: string;
+      public_url?: string;
+      pdf_url?: string;
+      xml_url?: string;
+      [key: string]: unknown;
+    };
     [key: string]: unknown;
   };
   [key: string]: unknown;

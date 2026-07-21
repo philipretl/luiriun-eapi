@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -59,6 +60,19 @@ export class InvoiceController {
     @Param('id') id: string,
   ): Promise<ApiResponse<InvoiceResponseDto>> {
     const invoice = await this.invoiceService.findById(id);
+    return { statusCode: HttpStatus.OK, data: invoice };
+  }
+
+  @Delete(':id')
+  @ApiOperation({
+    summary:
+      'Delete/cancel an invoice by id (only if not yet validated by DIAN). ' +
+      'Cancels it at the provider and marks it CANCELLED locally.',
+  })
+  async delete(
+    @Param('id') id: string,
+  ): Promise<ApiResponse<InvoiceResponseDto>> {
+    const invoice = await this.invoiceService.delete(id);
     return { statusCode: HttpStatus.OK, data: invoice };
   }
 }
