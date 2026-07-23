@@ -31,4 +31,14 @@ export const TRANSLATION_KEYS = {
       CANNOT_DELETE_VALIDATED: 'invoices.errors.cannot_delete_validated',
     },
   },
+  CREDIT_NOTES: {
+    SUCCESS: {
+      ENQUEUED: 'credit_notes.success.enqueued',
+      FOUND: 'credit_notes.success.found',
+    },
+    ERRORS: {
+      NOT_FOUND: 'credit_notes.errors.not_found',
+      DUPLICATE: 'credit_notes.errors.duplicate',
+    },
+  },
 } as const;

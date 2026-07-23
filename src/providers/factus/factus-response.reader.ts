@@ -28,8 +28,7 @@ export const readFactusResponse = (
   return new IssueResult({
     providerBillNumber: asString(bill.number) ?? asString(bill.name),
     cufe: asString(bill.cufe) ?? asString(bill.cude),
-    qrUrl:
-      asString(links.qr) ?? asString(bill.qr) ?? asString(bill.qr_image),
+    qrUrl: asString(links.qr) ?? asString(bill.qr) ?? asString(bill.qr_image),
     publicUrl:
       asString(links.public_url) ??
       asString(bill.public_url) ??

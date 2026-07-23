@@ -24,5 +24,15 @@
       "duplicate": "Ya existe una factura con esa clave de idempotencia",
       "cannot_delete_validated": "No se puede eliminar una factura ya validada por la DIAN"
     }
+  },
+  "credit_notes": {
+    "success": {
+      "enqueued": "Nota crédito encolada para emisión",
+      "found": "Nota(s) crédito encontrada(s)"
+    },
+    "errors": {
+      "not_found": "Nota crédito no encontrada",
+      "duplicate": "Ya existe una nota crédito con esa clave de idempotencia"
+    }
   }
 }

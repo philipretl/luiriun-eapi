@@ -3,12 +3,16 @@ import { ConfigService } from '@nestjs/config';
 import axios, { AxiosInstance, isAxiosError } from 'axios';
 import { ProviderCapabilities } from '../provider.interface';
 import { Invoice } from '../domain/invoice.entity';
+import { CreditNote } from '../domain/credit-note.entity';
 import { IssueResult } from '../domain/issue-result';
+import { CreditNoteResult } from '../domain/credit-note-result';
 import { InvoiceStatusResult } from '../domain/invoice-status-result';
 import { FactusConfig } from '../../config/configuration';
 import { FactusAuthService } from './factus-auth.service';
 import { buildFactusRequest } from './factus-request.builder';
 import { readFactusResponse } from './factus-response.reader';
+import { buildFactusCreditNoteRequest } from './factus-credit-note.builder';
+import { readFactusCreditNoteResponse } from './factus-credit-note.reader';
 import { FactusBillResponse } from './factus.types';
 import { ProviderRequestError } from '../provider.errors';
 
@@ -31,6 +35,9 @@ export class FactusProvider implements ProviderCapabilities {
   /** Cache of the "Sales Invoice" numbering range (short TTL). */
   private salesRangeId?: number;
   private salesRangeCachedAt = 0;
+  /** Cache of the "Credit Note" numbering range (short TTL). */
+  private creditNoteRangeId?: number;
+  private creditNoteRangeCachedAt = 0;
   private static readonly RANGE_TTL_MS = 10 * 60 * 1000;
 
   constructor(
@@ -56,6 +63,10 @@ export class FactusProvider implements ProviderCapabilities {
     return `/${this.v}/bills/destroy/reference/${encodeURIComponent(referenceCode)}`;
   }
 
+  get creditNotePath(): string {
+    return `/${this.v}/credit-notes/validate`;
+  }
+
   // --- Traducciones dominio ↔ Factus ---
 
   /**
@@ -73,6 +84,23 @@ export class FactusProvider implements ProviderCapabilities {
 
   fromResponse(raw: unknown): IssueResult {
     return readFactusResponse(raw as FactusBillResponse);
+  }
+
+  /**
+   * Resuelve el rango de numeración de **notas crédito** (distinto al de venta;
+   * un `numberingRangeId` explícito se honra como override) y traduce la entidad
+   * al payload v2 de nota crédito.
+   */
+  async toCreditNoteRequest(creditNote: CreditNote): Promise<unknown> {
+    const current = creditNote.numberingRangeId;
+    const numberingRangeId =
+      current && current > 0 ? current : await this.resolveCreditNoteRangeId();
+    creditNote.setNumberingRange(numberingRangeId);
+    return buildFactusCreditNoteRequest(creditNote);
+  }
+
+  fromCreditNoteResponse(raw: unknown): CreditNoteResult {
+    return readFactusCreditNoteResponse(raw as FactusBillResponse);
   }
 
   toStatus(providerBillNumber: string, raw: unknown): InvoiceStatusResult {
@@ -135,6 +163,54 @@ export class FactusProvider implements ProviderCapabilities {
       `Rango de numeración de venta resuelto: ${this.salesRangeId} (${sales.prefix ?? ''}).`,
     );
     return this.salesRangeId;
+  }
+
+  /**
+   * Resolves (and caches) the id of the active "Credit Note" numbering range
+   * (distinct from the sales one). Allows an override via the
+   * FACTUS_CREDIT_NOTE_NUMBERING_RANGE_ID env var.
+   */
+  private async resolveCreditNoteRangeId(): Promise<number> {
+    const cfg = this.config.getOrThrow<FactusConfig>('factus');
+    if (cfg.creditNoteNumberingRangeId && cfg.creditNoteNumberingRangeId > 0) {
+      return cfg.creditNoteNumberingRangeId;
+    }
+    const now = Date.now();
+    if (
+      this.creditNoteRangeId &&
+      now - this.creditNoteRangeCachedAt < FactusProvider.RANGE_TTL_MS
+    ) {
+      return this.creditNoteRangeId;
+    }
+
+    const ranges = await this.fetchNumberingRanges();
+    let creditNote:
+      | { id: number; document?: string; prefix?: string; is_active?: boolean }
+      | undefined;
+    for (const range of ranges) {
+      const document =
+        typeof range.document === 'string' ? range.document.toLowerCase() : '';
+      if (
+        range?.is_active &&
+        document.includes('nota') &&
+        (document.includes('credito') || document.includes('crédito'))
+      ) {
+        creditNote = range;
+        break;
+      }
+    }
+    if (!creditNote?.id) {
+      throw new Error(
+        'No se encontró un rango de numeración activo de "Nota Crédito" en la cuenta Factus. ' +
+          'Configura FACTUS_CREDIT_NOTE_NUMBERING_RANGE_ID o crea el rango en Factus.',
+      );
+    }
+    this.creditNoteRangeId = Number(creditNote.id);
+    this.creditNoteRangeCachedAt = now;
+    this.logger.log(
+      `Rango de numeración de nota crédito resuelto: ${this.creditNoteRangeId} (${creditNote.prefix ?? ''}).`,
+    );
+    return this.creditNoteRangeId;
   }
 
   private async fetchNumberingRanges(): Promise<

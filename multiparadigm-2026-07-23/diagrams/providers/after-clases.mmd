@@ -1,0 +1,48 @@
+classDiagram
+    direction LR
+
+    class ProviderCapabilities {
+        <<interface>>
+        <<algebra>>
+        +string key
+        +string issuePath
+        +string creditNotePath  «NUEVO»
+        +statusPath(n) string
+        +deletePath(ref) string
+        +post(path, body) Promise
+        +get(path) Promise
+        +del(path) Promise
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toStatus(n, raw) InvoiceStatusResult
+        +toCreditNoteRequest(cn) Promise  «NUEVO»
+        +fromCreditNoteResponse(raw) CreditNoteResult  «NUEVO»
+        +pdf(n) Promise
+    }
+
+    class FactusProvider {
+        -salesRangeId
+        -creditNoteRangeId  «NUEVO»
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +get creditNotePath() string  «NUEVO»
+        +toCreditNoteRequest(cn) Promise  «NUEVO»
+        +fromCreditNoteResponse(raw) CreditNoteResult  «NUEVO»
+        -resolveSalesRangeId() number
+        -resolveCreditNoteRangeId() number  «NUEVO»
+    }
+
+    class ProviderOperations {
+        <<module>>
+        +issueInvoice(cap, invoice) IssueResult «pure»
+        +issueCreditNote(cap, cn) CreditNoteResult «pure» «NUEVO»
+        +getInvoice(cap, number) InvoiceStatusResult «pure»
+        +deleteInvoice(cap, ref) «pure»
+    }
+
+    FactusProvider ..|> ProviderCapabilities : implements
+    ProviderOperations ..> ProviderCapabilities : interpreta (M1)
+    ProviderOperations ..> CreditNote : uses «NUEVO»
+    ProviderOperations ..> CreditNoteResult : returns «NUEVO»
+
+    note for ProviderOperations "issueCreditNote se AÑADE sin modificar\nissueInvoice ni FactusProvider.post/get\n(Open/Closed en el eje de operaciones)"

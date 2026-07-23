@@ -100,9 +100,7 @@ describe('InvoiceService', () => {
     const res = await service.delete('inv-1');
 
     expect(providers.resolve).toHaveBeenCalledWith('factus');
-    expect(del).toHaveBeenCalledWith(
-      '/v2/bills/destroy/reference/SALE-001',
-    );
+    expect(del).toHaveBeenCalledWith('/v2/bills/destroy/reference/SALE-001');
     expect(repo.setStatus).toHaveBeenCalledWith('inv-1', 'CANCELLED');
     expect(repo.addEvent).toHaveBeenCalledWith('inv-1', 'CANCELLED');
     expect(res).toEqual({ id: 'inv-1' });

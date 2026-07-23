@@ -1,0 +1,39 @@
+classDiagram
+    direction LR
+
+    class CreditNoteController {
+        <<NUEVO>>
+        +create(dto, idempotencyKey) 202
+        +findById(id)
+    }
+    class CreditNoteService {
+        <<NUEVO>>
+        +enqueue(dto, key) EnqueueResult
+    }
+    class ICreditNoteRepository {
+        <<interface>>
+        <<NUEVO>>
+        +create(data)
+        +saveResult(id, result)
+        +addEvent(id, type)
+    }
+    class CreditNoteIssueProcessor {
+        <<NUEVO>>
+        +process(job)
+    }
+    class InvoiceEventsSubject {
+        +notifyProcessed(event)
+    }
+    class CallbackService {
+        +notify(url, payload)
+    }
+
+    CreditNoteController --> CreditNoteService
+    CreditNoteService --> ICreditNoteRepository
+    CreditNoteService --> BullMQ_CreditQueue : add(job)
+    CreditNoteIssueProcessor --> ICreditNoteRepository
+    CreditNoteIssueProcessor --> InvoiceEventsSubject : REUSA (Observer)
+    CreditNoteIssueProcessor --> CallbackService : REUSA (@Global)
+    CreditNoteIssueProcessor ..> ProviderOperations : issueCreditNote «pure»
+
+    note for CreditNoteIssueProcessor "Pipeline paralelo al de factura.\nReúsa Observer y Callback; solo cambia\nla operación de dominio invocada."

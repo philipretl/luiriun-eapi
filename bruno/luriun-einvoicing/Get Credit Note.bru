@@ -1,0 +1,21 @@
+meta {
+  name: Get Credit Note
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/credit-notes/{{creditNoteId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Consulta el estado de la nota crédito creada (usa `creditNoteId` que guardó
+  **Create Credit Note**). Repite hasta ver `status: ISSUED` (con `cude`/
+  `publicUrl`) o `FAILED` (con `errorMessage`).
+}

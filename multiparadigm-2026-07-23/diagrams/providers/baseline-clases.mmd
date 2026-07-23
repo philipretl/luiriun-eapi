@@ -1,0 +1,40 @@
+classDiagram
+    direction LR
+
+    class ProviderCapabilities {
+        <<interface>>
+        +string key
+        +string issuePath
+        +statusPath(providerBillNumber) string
+        +deletePath(referenceCode) string
+        +post(path, body) Promise
+        +get(path) Promise
+        +del(path) Promise
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toStatus(providerBillNumber, raw) InvoiceStatusResult
+        +pdf(providerBillNumber) Promise
+    }
+
+    class FactusProvider {
+        -salesRangeId
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toStatus(n, raw) InvoiceStatusResult
+        +post(path, body) Promise
+        +get(path) Promise
+        +del(path) Promise
+        -resolveSalesRangeId() number
+    }
+
+    class ProviderOperations {
+        +issueInvoice(cap, invoice) IssueResult
+        +getInvoice(cap, number) InvoiceStatusResult
+        +downloadPdf(cap, number) Buffer
+        +deleteInvoice(cap, referenceCode)
+    }
+
+    FactusProvider ..|> ProviderCapabilities : implements
+    ProviderOperations ..> ProviderCapabilities : uses
+    ProviderOperations ..> Invoice : uses
+    ProviderOperations ..> IssueResult : returns

@@ -3,6 +3,9 @@
  * Services inject interfaces via these tokens, never concrete classes.
  */
 export const INVOICE_REPOSITORY_TOKEN = Symbol('INVOICE_REPOSITORY_TOKEN');
+export const CREDIT_NOTE_REPOSITORY_TOKEN = Symbol(
+  'CREDIT_NOTE_REPOSITORY_TOKEN',
+);
 export const INVOICE_EVENT_REPOSITORY_TOKEN = Symbol(
   'INVOICE_EVENT_REPOSITORY_TOKEN',
 );

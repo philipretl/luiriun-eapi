@@ -1,67 +1,20 @@
 import { Invoice } from '../domain/invoice.entity';
+import { FactusBillRequest } from './factus.types';
 import {
-  FactusBillRequest,
-  FactusCustomer,
-  FactusItem,
-  FactusPaymentDetail,
-} from './factus.types';
+  buildCustomer,
+  buildItems,
+  buildPaymentDetails,
+} from './factus-sections';
 
 /**
  * Traducción de la entidad de dominio {@link Invoice} al formato **v2** de Factus.
  *
  * «module» «pure» (M4) — pipeline puro por composición de funciones: la entrada
  * es el dato (`Invoice`), no un campo de un objeto con estado. Cada sub-función
- * es referencialmente transparente y los valores por defecto DIAN se aíslan en
- * {@link applyDianDefaults}.
+ * es referencialmente transparente. Las secciones cliente/ítems/pagos se reúsan
+ * desde {@link ./factus-sections} (compartidas con la nota crédito) y los valores
+ * por defecto DIAN se aíslan en {@link applyDianDefaults}.
  */
-
-const fmt = (value: number | undefined, fallback: number): string =>
-  (value ?? fallback).toFixed(2);
-
-/** «pure» */
-const buildCustomer = (customer: Invoice['customer']): FactusCustomer => ({
-  identification_document_code: customer.identificationDocumentCode,
-  identification: customer.identification,
-  dv: customer.dv,
-  names: customer.names,
-  company: customer.company,
-  trade_name: customer.tradeName,
-  address: customer.address,
-  email: customer.email,
-  phone: customer.phone,
-  legal_organization_code: customer.legalOrganizationCode,
-  tribute_code: customer.tributeCode,
-  country_code: customer.countryCode ?? 'CO',
-  municipality_code: customer.municipalityCode,
-});
-
-/** «pure» */
-const buildItems = (items: Invoice['items']): FactusItem[] =>
-  items.map((item) => ({
-    code_reference: item.codeReference,
-    name: item.name,
-    quantity: fmt(item.quantity, 1),
-    discount_rate: fmt(item.discountRate, 0),
-    price: fmt(item.price, 0),
-    unit_measure_code: item.unitMeasureCode ?? '94',
-    standard_code: item.standardCode ?? '999',
-    taxes: item.taxes.map((tax) => ({ code: tax.code, rate: tax.rate })),
-  }));
-
-/** «pure» */
-const buildPaymentDetails = (
-  details: Invoice['paymentDetails'],
-): FactusPaymentDetail[] =>
-  details.length === 0
-    ? // Por defecto: contado/efectivo (regla de negocio R1).
-      [{ payment_form: 1, payment_method_code: '10' }]
-    : details.map((payment) => ({
-        payment_form: payment.paymentForm ?? 1,
-        payment_method_code: payment.paymentMethodCode ?? '10',
-        reference_code: payment.referenceCode,
-        amount: payment.amount,
-        due_date: payment.dueDate,
-      }));
 
 /**
  * «pure» — Regla de negocio R1: valores por defecto del payload DIAN/Factus,

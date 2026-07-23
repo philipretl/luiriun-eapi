@@ -1,5 +1,7 @@
 import { Invoice } from './domain/invoice.entity';
+import { CreditNote } from './domain/credit-note.entity';
 import { IssueResult } from './domain/issue-result';
+import { CreditNoteResult } from './domain/credit-note-result';
 import { InvoiceStatusResult } from './domain/invoice-status-result';
 
 /**
@@ -28,6 +30,8 @@ export interface ProviderCapabilities {
   statusPath(providerBillNumber: string): string;
   /** Ruta de borrado/cancelación por `referenceCode`. */
   deletePath(referenceCode: string): string;
+  /** Ruta de emisión/validación de nota crédito (p. ej. `/v2/credit-notes/validate`). */
+  readonly creditNotePath: string;
 
   // --- Transporte autenticado (primitivas) ---
   post<T = unknown>(path: string, body: unknown): Promise<T>;
@@ -43,6 +47,16 @@ export interface ProviderCapabilities {
   toRequest(invoice: Invoice): Promise<unknown>;
   /** Lee la respuesta de emisión y produce el resultado canónico inmutable. */
   fromResponse(raw: unknown): IssueResult;
+
+  /**
+   * Traduce la nota crédito de dominio al payload del proveedor. Puede resolver
+   * prerequisitos propios (p. ej. Factus resuelve el rango de numeración de
+   * notas crédito, distinto al de venta) antes de construir la petición.
+   */
+  toCreditNoteRequest(creditNote: CreditNote): Promise<unknown>;
+  /** Lee la respuesta de emisión de nota crédito y produce el VO inmutable. */
+  fromCreditNoteResponse(raw: unknown): CreditNoteResult;
+
   /** Lee la respuesta de consulta de estado y produce el resultado canónico. */
   toStatus(providerBillNumber: string, raw: unknown): InvoiceStatusResult;
 

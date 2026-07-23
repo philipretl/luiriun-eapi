@@ -1,0 +1,35 @@
+classDiagram
+    direction TB
+
+    class factus_sections {
+        <<module>>
+        +fmt(v, fallback) string «pure» «NUEVO (extraído)»
+        +buildCustomer(customer) FactusCustomer «pure»
+        +buildItems(items) FactusItem[] «pure»
+        +buildPaymentDetails(details) FactusPaymentDetail[] «pure»
+    }
+    class factus_request_builder {
+        <<module>>
+        +applyDianDefaults(partial, invoice) FactusBillRequest «pure»
+        +buildFactusRequest(invoice) FactusBillRequest «pure»
+    }
+    class factus_credit_note_builder {
+        <<module>>
+        +applyCreditNoteDefaults(partial, cn) FactusCreditNoteRequest «pure» «NUEVO»
+        +buildFactusCreditNoteRequest(cn) FactusCreditNoteRequest «pure» «NUEVO»
+    }
+    class factus_credit_note_reader {
+        <<module>>
+        +readFactusCreditNoteResponse(response) CreditNoteResult «pure» «NUEVO»
+    }
+    class factus_response_reader {
+        <<module>>
+        +readFactusResponse(response) IssueResult «pure»
+    }
+
+    factus_request_builder ..> factus_sections : compone
+    factus_credit_note_builder ..> factus_sections : compone (REUSA)
+    factus_credit_note_builder ..> CreditNote : lee
+    factus_credit_note_reader ..> CreditNoteResult : produce
+
+    note for factus_sections "Secciones puras compartidas por factura\ny nota crédito. Antes eran privadas del\nbuilder de factura; se extraen para reuso."

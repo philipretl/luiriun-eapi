@@ -1,0 +1,98 @@
+meta {
+  name: Create Credit Note
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/credit-notes
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+  X-Idempotency-Key: {{idemKey}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "tenantId": "demo-tenant",
+    "provider": "factus",
+    "referenceCode": "NC2-{{idemKey}}",
+    "correctionConceptCode": "2",
+    "customizationId": "20",
+    "billNumber": "SETP990002519",
+    "observation": "Nota crédito de prueba desde Bruno",
+    "total": 59500,
+    "seller": {
+      "name": "Beto Vendedor",
+      "email": "vendedor@demo.test"
+    },
+    "paymentDetails": [
+      {
+        "paymentForm": 1,
+        "paymentMethodCode": "10",
+        "amount": "59500"
+      }
+    ],
+    "customer": {
+      "identificationDocumentCode": "31",
+      "identification": "123456789",
+      "company": "Cliente De Prueba SAS",
+      "tradeName": "Cliente De Prueba",
+      "email": "cliente@demo.test",
+      "phone": "3001234567",
+      "address": "Calle 1 # 2-68",
+      "legalOrganizationCode": "1",
+      "tributeCode": "ZZ",
+      "countryCode": "CO",
+      "municipalityCode": "68679"
+    },
+    "items": [
+      {
+        "codeReference": "P-001",
+        "name": "Producto de prueba2",
+        "quantity": 1,
+        "price": 50000,
+        "discountRate": 0,
+        "unitMeasureCode": "94",
+        "standardCode": "999",
+        "taxes": [
+          { "code": "01", "rate": "19.00" }
+        ]
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.id) {
+    bru.setVar('creditNoteId', res.body.data.id);
+  }
+}
+
+docs {
+  Emite una nota crédito (Factus v2, POST /v2/credit-notes/validate, async).
+  Responde 202 con data.id (se guarda en `creditNoteId`).
+
+  Campos propios de la nota crédito:
+  - `correctionConceptCode` (OBLIGATORIO): código DIAN del concepto de corrección
+    (motivo). Ej.: "1" devolución, "2" anulación, "3" rebaja/descuento,
+    "4" ajuste de precio (verifica la tabla de códigos de tu cuenta Factus).
+  - `billNumber`: número de la factura corregida (p. ej. "SETP990002519").
+    Ajústalo al número real emitido por tu sandbox. Es obligatorio salvo que
+    `customizationId` sea "22" (nota crédito SIN referencia).
+  - `customizationId`: "20" con referencia (por defecto) · "22" sin referencia.
+
+  El `numberingRangeId` NO se envía: el microservicio resuelve solo el rango de
+  "Nota Crédito" activo de la cuenta Factus (y lo cachea). Se puede forzar con la
+  env FACTUS_CREDIT_NOTE_NUMBERING_RANGE_ID o enviando "numberingRangeId" en el body.
+
+  `customer` es OPCIONAL: si se omite, Factus copia el cliente de la factura
+  referenciada (`billNumber`).
+}

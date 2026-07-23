@@ -1,0 +1,23 @@
+meta {
+  name: List Credit Notes
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/credit-notes?limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 20
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Lista paginada por cursor de notas crédito (más recientes primero).
+}
