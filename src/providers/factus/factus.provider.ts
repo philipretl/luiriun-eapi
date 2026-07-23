@@ -99,8 +99,33 @@ export class FactusProvider implements ProviderCapabilities {
     return buildFactusCreditNoteRequest(creditNote);
   }
 
+  /**
+   * Lee la respuesta y **enriquece** el VO con las URLs de descarga, que Factus
+   * no incluye en la respuesta de nota crédito: se construyen de forma
+   * determinística por número (`/v2/credit-notes/:number/download-pdf|xml`),
+   * igual que {@link pdf} hace para la factura.
+   */
   fromCreditNoteResponse(raw: unknown): CreditNoteResult {
-    return readFactusCreditNoteResponse(raw as FactusBillResponse);
+    const result = readFactusCreditNoteResponse(raw as FactusBillResponse);
+    const number = result.creditNoteNumber;
+    if (!number) {
+      return result;
+    }
+    const cfg = this.config.getOrThrow<FactusConfig>('factus');
+    const encoded = encodeURIComponent(number);
+    return new CreditNoteResult({
+      creditNoteNumber: result.creditNoteNumber,
+      cude: result.cude,
+      qrUrl: result.qrUrl,
+      publicUrl: result.publicUrl,
+      pdfUrl:
+        result.pdfUrl ??
+        `${cfg.baseUrl}/${this.v}/credit-notes/${encoded}/download-pdf`,
+      xmlUrl:
+        result.xmlUrl ??
+        `${cfg.baseUrl}/${this.v}/credit-notes/${encoded}/download-xml`,
+      raw: result.raw,
+    });
   }
 
   toStatus(providerBillNumber: string, raw: unknown): InvoiceStatusResult {
