@@ -5,7 +5,7 @@ import { Invoice, InvoiceStatus, Prisma } from '@prisma/client';
 import { IInvoiceRepository } from '../invoice.repository.interface';
 import { INVOICE_REPOSITORY_TOKEN } from '../../types/tokens/injection.tokens';
 import { InvoiceProviderContext } from '../../providers/provider.context';
-import { CanonicalInvoice } from '../../providers/provider.interface';
+import { Invoice as DomainInvoice } from '../../providers/domain/invoice.entity';
 import { InvoiceEventsSubject } from '../../observers/invoice-events.subject';
 import { CallbackService } from '../../callbacks/callback.service';
 import { CreateInvoiceDto } from '../dto/create-invoice.dto';
@@ -52,7 +52,7 @@ export class InvoiceIssueProcessor extends WorkerHost {
         provider: invoice.provider,
       });
 
-      const result = await provider.issueInvoice(this.toCanonical(dto));
+      const result = await provider.issueInvoice(DomainInvoice.fromDto(dto));
 
       const saved = await this.repo.saveResult(invoice.id, {
         status: InvoiceStatus.ISSUED,
@@ -92,50 +92,6 @@ export class InvoiceIssueProcessor extends WorkerHost {
       }
       throw err; // let BullMQ retry until attempts are exhausted
     }
-  }
-
-  private toCanonical(dto: CreateInvoiceDto): CanonicalInvoice {
-    return {
-      tenantId: dto.tenantId,
-      referenceCode: dto.referenceCode,
-      document: dto.document,
-      numberingRangeId: dto.numberingRangeId,
-      operationType: dto.operationType,
-      sendEmail: dto.sendEmail,
-      observation: dto.observation,
-      paymentDetails: dto.paymentDetails?.map((p) => ({
-        paymentForm: p.paymentForm,
-        paymentMethodCode: p.paymentMethodCode,
-        referenceCode: p.referenceCode,
-        amount: p.amount,
-        dueDate: p.dueDate,
-      })),
-      customer: {
-        identificationDocumentCode: dto.customer.identificationDocumentCode,
-        identification: dto.customer.identification,
-        dv: dto.customer.dv,
-        names: dto.customer.names,
-        company: dto.customer.company,
-        tradeName: dto.customer.tradeName,
-        email: dto.customer.email,
-        phone: dto.customer.phone,
-        address: dto.customer.address,
-        legalOrganizationCode: dto.customer.legalOrganizationCode,
-        tributeCode: dto.customer.tributeCode,
-        countryCode: dto.customer.countryCode,
-        municipalityCode: dto.customer.municipalityCode,
-      },
-      items: dto.items.map((i) => ({
-        codeReference: i.codeReference,
-        name: i.name,
-        quantity: i.quantity,
-        price: i.price,
-        discountRate: i.discountRate,
-        unitMeasureCode: i.unitMeasureCode,
-        standardCode: i.standardCode,
-        taxes: i.taxes,
-      })),
-    };
   }
 
   /** Triggers the Observer pattern + the signed callback. */

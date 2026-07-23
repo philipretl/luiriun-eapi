@@ -4,7 +4,7 @@ import {
   IInvoiceObserver,
   InvoiceProcessedEvent,
 } from '../invoice-observer.interface';
-import { customerInvoiceEmail } from './invoice-email.templates';
+import { CustomerInvoiceEmail } from './invoice-email';
 
 /**
  * Observer that sends the processed-invoice email to the CUSTOMER (buyer).
@@ -23,7 +23,7 @@ export class CustomerInvoiceEmailObserver implements IInvoiceObserver {
       );
       return;
     }
-    const { subject, html } = customerInvoiceEmail(event);
+    const { subject, html } = new CustomerInvoiceEmail(event).render();
     await this.mailer.send({ to: event.customer.email, subject, html });
   }
 }

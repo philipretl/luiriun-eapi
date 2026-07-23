@@ -10,8 +10,9 @@ import { INVOICE_OBSERVERS_TOKEN } from '../types/tokens/injection.tokens';
  * by token and notifies them when an invoice is processed.
  *
  * Design:
- * - Isolated notification: an observer that fails does NOT prevent the others
- *   from receiving the event (Promise.allSettled), and its error is logged.
+ * - Isolated notification: observers are invoked one by one in a loop, each
+ *   wrapped in its own try/catch, so an observer that fails does NOT prevent
+ *   the others from receiving the event; its error is logged.
  * - The event trigger (the Phase 3 InvoiceProcessor) only calls
  *   `notifyProcessed(event)`; it does not know the concrete observers.
  */
@@ -26,7 +27,11 @@ export class InvoiceEventsSubject {
 
   /** Registered observers (for /health and diagnostics). */
   registered(): string[] {
-    return this.observers.map((o) => o.name);
+    const names: string[] = [];
+    for (const observer of this.observers) {
+      names.push(observer.name);
+    }
+    return names;
   }
 
   async notifyProcessed(event: InvoiceProcessedEvent): Promise<void> {
@@ -37,16 +42,16 @@ export class InvoiceEventsSubject {
       return;
     }
 
-    const results = await Promise.allSettled(
-      this.observers.map((observer) => observer.onInvoiceProcessed(event)),
-    );
-
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') {
+    // Notificación aislada: un observador que falle NO impide que los demás
+    // reciban el evento; su error se registra y se continúa con el siguiente.
+    for (const observer of this.observers) {
+      try {
+        await observer.onInvoiceProcessed(event);
+      } catch (err) {
         this.logger.error(
-          `Observador "${this.observers[index].name}" falló al procesar la factura ${event.referenceCode}: ${String(result.reason)}`,
+          `Observador "${observer.name}" falló al procesar la factura ${event.referenceCode}: ${String(err)}`,
         );
       }
-    });
+    }
   }
 }

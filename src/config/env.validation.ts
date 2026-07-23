@@ -100,20 +100,28 @@ export function validateEnv(
   });
 
   if (errors.length > 0) {
-    const details = errors
-      .map((e) => Object.values(e.constraints ?? {}).join(', '))
-      .join('; ');
+    const messages: string[] = [];
+    for (const error of errors) {
+      messages.push(Object.values(error.constraints ?? {}).join(', '));
+    }
+    const details = messages.join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
   }
 
   const weakPlaceholders = ['change-me', 'dev-secret', 'secret', 'password'];
-  if (
-    validated.NODE_ENV === NodeEnv.Production &&
-    weakPlaceholders.some((p) => validated.S2S_JWT_SECRET.includes(p))
-  ) {
-    throw new Error(
-      'S2S_JWT_SECRET looks like a placeholder. Refusing to start in production.',
-    );
+  if (validated.NODE_ENV === NodeEnv.Production) {
+    let looksWeak = false;
+    for (const placeholder of weakPlaceholders) {
+      if (validated.S2S_JWT_SECRET.includes(placeholder)) {
+        looksWeak = true;
+        break;
+      }
+    }
+    if (looksWeak) {
+      throw new Error(
+        'S2S_JWT_SECRET looks like a placeholder. Refusing to start in production.',
+      );
+    }
   }
 
   return validated;

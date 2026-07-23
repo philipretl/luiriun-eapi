@@ -32,6 +32,10 @@ export class InvoiceProviderContext {
 
   /** Available provider keys (for /health and diagnostics). */
   available(): string[] {
-    return Object.keys(this.providers);
+    const keys: string[] = [];
+    for (const key in this.providers) {
+      keys.push(key);
+    }
+    return keys;
   }
 }

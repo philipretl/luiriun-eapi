@@ -13,10 +13,14 @@ const DEV_ORIGINS = ['http://localhost:3000', 'http://localhost:3001'];
 function resolveCorsOrigins(): string[] {
   const raw = process.env.CORS_ORIGIN;
   if (raw) {
-    return raw
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean);
+    const origins: string[] = [];
+    for (const part of raw.split(',')) {
+      const origin = part.trim();
+      if (origin) {
+        origins.push(origin);
+      }
+    }
+    return origins;
   }
   if (process.env.NODE_ENV === 'production') {
     throw new Error(

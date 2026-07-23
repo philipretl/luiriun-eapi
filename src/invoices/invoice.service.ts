@@ -136,7 +136,10 @@ export class InvoiceService {
         );
       } else if (err instanceof ProviderRequestError) {
         // Surface the provider's real status instead of a generic 500.
-        throw new HttpException(err.message, err.status ?? HttpStatus.BAD_GATEWAY);
+        throw new HttpException(
+          err.message,
+          err.status ?? HttpStatus.BAD_GATEWAY,
+        );
       } else {
         throw err;
       }
@@ -156,7 +159,11 @@ export class InvoiceService {
 
   async list(limit: number, cursor?: string): Promise<InvoiceResponseDto[]> {
     const invoices = await this.repo.list(limit, cursor);
-    return invoices.map((i) => this.mapper.toResponse(i));
+    const responses: InvoiceResponseDto[] = [];
+    for (const invoice of invoices) {
+      responses.push(this.mapper.toResponse(invoice));
+    }
+    return responses;
   }
 
   private async getOrThrow(id: string): Promise<Invoice> {

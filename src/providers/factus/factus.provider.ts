@@ -1,15 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosInstance, isAxiosError } from 'axios';
-import {
-  CanonicalInvoice,
-  CanonicalInvoiceStatus,
-  CanonicalIssueResult,
-  IInvoiceProvider,
-} from '../provider.interface';
+import { IInvoiceProvider } from '../provider.interface';
+import { Invoice } from '../domain/invoice.entity';
+import { IssueResult } from '../domain/issue-result';
+import { InvoiceStatusResult } from '../domain/invoice-status-result';
 import { FactusConfig } from '../../config/configuration';
 import { FactusAuthService } from './factus-auth.service';
-import { FactusMapper } from './factus.mapper';
+import { FactusRequestBuilder } from './factus-request.builder';
+import { FactusResponseReader } from './factus-response.reader';
 import { FactusBillResponse } from './factus.types';
 import { ProviderRequestError } from '../provider.errors';
 
@@ -34,28 +33,27 @@ export class FactusProvider implements IInvoiceProvider {
   constructor(
     private readonly config: ConfigService,
     private readonly auth: FactusAuthService,
-    private readonly mapper: FactusMapper,
   ) {
     const cfg = this.config.getOrThrow<FactusConfig>('factus');
     this.v = cfg.apiVersion || 'v2';
     this.http = axios.create({ baseURL: cfg.baseUrl, timeout: 30000 });
   }
 
-  async issueInvoice(input: CanonicalInvoice): Promise<CanonicalIssueResult> {
+  async issueInvoice(input: Invoice): Promise<IssueResult> {
     // The microservice resolves the numbering range automatically: the
     // client (luriun-api) does not need to know Factus's internal IDs.
     // If an explicit numberingRangeId is provided, it is honored as an override.
+    const current = input.numberingRangeId;
     const numberingRangeId =
-      input.numberingRangeId && input.numberingRangeId > 0
-        ? input.numberingRangeId
-        : await this.resolveSalesRangeId();
+      current && current > 0 ? current : await this.resolveSalesRangeId();
+    input.setNumberingRange(numberingRangeId);
 
-    const payload = this.mapper.toFactusRequest({ ...input, numberingRangeId });
+    const payload = new FactusRequestBuilder(input).build();
     const response = await this.authedPost<FactusBillResponse>(
       `/${this.v}/bills/validate`,
       payload,
     );
-    return this.mapper.toCanonicalResult(response);
+    return new FactusResponseReader(response).toResult();
   }
 
   /**
@@ -76,12 +74,19 @@ export class FactusProvider implements IInvoiceProvider {
     }
 
     const ranges = await this.fetchNumberingRanges();
-    const sales = ranges.find(
-      (r) =>
-        r?.is_active &&
-        typeof r.document === 'string' &&
-        r.document.toLowerCase().includes('factura de venta'),
-    );
+    let sales:
+      | { id: number; document?: string; prefix?: string; is_active?: boolean }
+      | undefined;
+    for (const range of ranges) {
+      if (
+        range?.is_active &&
+        typeof range.document === 'string' &&
+        range.document.toLowerCase().includes('factura de venta')
+      ) {
+        sales = range;
+        break;
+      }
+    }
     if (!sales?.id) {
       throw new Error(
         'No se encontró un rango de numeración activo de "Factura de Venta" en la cuenta Factus. ' +
@@ -130,19 +135,17 @@ export class FactusProvider implements IInvoiceProvider {
     );
   }
 
-  async getInvoice(
-    providerBillNumber: string,
-  ): Promise<CanonicalInvoiceStatus> {
+  async getInvoice(providerBillNumber: string): Promise<InvoiceStatusResult> {
     const token = await this.auth.getToken();
     const { data } = await this.http.get<FactusBillResponse>(
       `/${this.v}/bills/show/${encodeURIComponent(providerBillNumber)}`,
       { headers: this.headers(token) },
     );
-    return {
+    return new InvoiceStatusResult(
       providerBillNumber,
-      status: String(data.status ?? 'unknown'),
-      raw: data,
-    };
+      String(data.status ?? 'unknown'),
+      data,
+    );
   }
 
   async downloadPdf(providerBillNumber: string): Promise<{ url: string }> {
