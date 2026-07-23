@@ -125,9 +125,22 @@ Entrega una propuesta concreta:
   los tres estándar: nueva operación, nuevo tipo/dato, nueva variante), describe **dónde**
   ocurriría en el nuevo diseño y con qué costo (archivos tocados, LoC modificadas vs añadidas).
 - **Escritura en disco**: vuelca el diff conceptual y el código «después» en
-  `multiparadigm-<fecha>/5-refactorizacion.md`; si procede, el **diagrama «después»** anotado con
-  el perfil de la técnica en `diagrams/<modulo>/after-clases.{mmd,svg}`. Registra cada propuesta en
-  `tasks.md` con su modo y estado.
+  `multiparadigm-<fecha>/5-refactorizacion.md` y registra cada propuesta en `tasks.md` con su modo y
+  estado.
+- **Invariante de diagramas «después» (obligatorio, sin excepciones).** Por **cada módulo que reciba
+  una intervención** (toda propuesta aprobada/aplicada de la Fase 5, o su código «después» concreto),
+  se emite su **diagrama «después»** anotado con el perfil de la técnica en
+  `diagrams/<modulo>/after-clases.{mmd,svg}` (`.mmd` **y** su `.svg` renderizado), y se **embebe** en
+  la sección §5.3 de `5-refactorizacion.md`. **Regla de paridad:** todo módulo con `baseline-*.svg`
+  que haya sido tocado debe tener su `after-clases.svg`; ningún módulo intervenido queda sin «después».
+  La frase «si procede» **no aplica** a este entregable: si un módulo se modifica, su diagrama
+  «después» es obligatorio. Si el render de un `.svg` falla, deja el `.mmd`, **no falles**, y anota el
+  pendiente en `README.md` con el comando exacto (nunca marques como renderizado un `.svg` inexistente).
+- **Auto-verificación antes de cerrar la Fase 5.** Construye la lista `M` de módulos intervenidos (a
+  partir de `tasks.md` + los archivos tocados) y comprueba, para cada `m ∈ M`, que existen
+  `diagrams/<m>/after-clases.mmd` **y** su `.svg` (o el pendiente anotado). Si falta alguno,
+  **genéralo antes de continuar**. Reporta el resultado del chequeo (`k/k módulos con «después»`) en
+  `README.md` y en la Fase 7. No declares la Fase 5 completa mientras la paridad no se cumpla.
 
 ### Fase 6 — Delta de flexibilidad
 Calcula y reporta según `referencia/04-modelo-evaluacion.md` (modelo de costo de evolución de
@@ -243,6 +256,10 @@ Queda rastreado por git; **no** hagas commit salvo que el usuario lo pida (regla
 10. **Ningún cambio sin aprobación humana.** La auditoría universal es innegociable.
 11. **No GIT** no revises historial para ver que branch, commit etc es el mejor punto de partida o resolver dudas, 
    salvo que se pida de manera explicita. El trabajo se hace sobre el branch actual
+12. **Paridad de diagramas.** Todo módulo intervenido en la Fase 5 debe tener su diagrama «después»
+   (`after-clases.{mmd,svg}`) además del `baseline`. Antes de cerrar, verifica la paridad
+   `baseline ↔ after` para cada módulo tocado (ver Fase 5 §Auto-verificación). Ningún módulo
+   modificado puede quedarse sin su «después»: la cláusula «si procede» no exime este entregable.
 
 ---
 

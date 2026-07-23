@@ -192,6 +192,11 @@ Proveedores reformulados como `«algebra»` de capacidades + operaciones como fu
 ![Clases — providers (después)](diagrams/providers/after-clases.svg)
 Fuente: [`after-clases.mmd`](diagrams/providers/after-clases.mmd)
 
+Observers reformulados a HOF: `NamedReaction` (`«lambda»`, M4) + fábricas puras; el renderizado de
+correo (Template Method) permanece en OO (P5):
+![Clases — observers (después)](diagrams/observers/after-clases.svg)
+Fuente: [`after-clases.mmd`](diagrams/observers/after-clases.mmd)
+
 ### 5.4 Cambios anticipados absorbidos
 
 Ver Fase 6 para el cálculo. Resumen por paso de evolución declarado:

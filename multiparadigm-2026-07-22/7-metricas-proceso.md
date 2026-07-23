@@ -19,6 +19,11 @@ humana?* Estas métricas registran el proceso de esta corrida.
 | Autónoma (coincidencia inequívoca con Tabla 4.1) | P1, P2, P3, P4 | **67 %** (4/6) |
 | Guiada (ambigüedad o contrato público / decisión de no-refactorizar) | P5, P6 | **33 %** (2/6) |
 
+### Paridad de diagramas (baseline ↔ después)
+- Módulos intervenidos: **4** (translation, domain, providers, observers).
+- Con diagrama «después» (`after-clases.svg`): **4/4** ✅ — paridad completa.
+- Diagramas totales: **9** (5 baseline + 4 «después»), todos renderizados.
+
 ### Tasa de aceptación en auditoría
 - Propuestas presentadas: **6**. Aprobadas: **6**. Aplicadas: **6**. Rechazadas: **0**.
 - **Tasa de aceptación: 100 % (6/6)** tras resolver las dos preguntas guiadas. Aplicadas al working
