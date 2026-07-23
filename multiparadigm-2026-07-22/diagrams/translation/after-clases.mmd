@@ -1,0 +1,31 @@
+classDiagram
+    direction LR
+    note for factus_request "Modulo funcional (M4): pipeline puro. Cada operacion es «pure» (transparencia referencial). Invoice -> FactusBillRequest por composicion, sin estado por-instancia."
+    note for IssueResult "«ValueObject» {immutable}: construido una sola vez, igualdad por valor."
+    class factus_request {
+        <<module · pure>>
+        +buildFactusRequest(invoice) FactusBillRequest
+        +buildCustomer(customer) FactusCustomer
+        +buildItems(items) FactusItem[]
+        +buildPaymentDetails(details) FactusPaymentDetail[]
+        +applyDianDefaults(partial) FactusBillRequest
+    }
+    class factus_response {
+        <<module · pure>>
+        +readFactusResponse(response) IssueResult
+        +pickBill(response) Record
+    }
+    class IssueResult {
+        <<ValueObject · immutable>>
+        +providerBillNumber: string
+        +cufe: string
+        +qrUrl: string
+        +publicUrl: string
+        +raw: unknown
+    }
+    class Invoice
+    class FactusBillRequest
+
+    Invoice ..> factus_request : input
+    factus_request ..> FactusBillRequest : output (pure)
+    factus_response ..> IssueResult : output (pure)

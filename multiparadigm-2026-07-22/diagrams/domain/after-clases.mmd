@@ -1,0 +1,39 @@
+classDiagram
+    direction LR
+    note for IssueResult "setter-cascade mutable -> «ValueObject» {immutable}, construido una sola vez (Criterio 1.1)."
+    note for Invoice "«Entity»: conserva identidad y ciclo de vida (numberingRangeId). Metodo puro withNumberingRange como alternativa al setter."
+    class Invoice {
+        <<Entity>>
+        +numberingRangeId: number
+        +fromDto(dto)$ Invoice
+        +withNumberingRange(id) Invoice
+    }
+    class Customer {
+        <<ValueObject · immutable>>
+        +identification: string
+        +email: string
+    }
+    class InvoiceItem {
+        <<ValueObject · immutable>>
+        +quantity: number
+        +taxes: Tax[]
+    }
+    class Tax {
+        <<ValueObject · immutable>>
+        +code: string
+        +rate: string
+    }
+    class PaymentDetail {
+        <<ValueObject · immutable>>
+    }
+    class IssueResult {
+        <<ValueObject · immutable>>
+        +providerBillNumber: string
+        +cufe: string
+        +raw: unknown
+    }
+
+    Invoice "1" *--> "1" Customer
+    Invoice "1" *--> "*" InvoiceItem
+    Invoice "1" *--> "*" PaymentDetail
+    InvoiceItem "1" *--> "*" Tax

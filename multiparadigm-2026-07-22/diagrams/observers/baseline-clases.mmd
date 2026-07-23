@@ -1,0 +1,49 @@
+classDiagram
+    direction LR
+    class IInvoiceObserver {
+        <<interface>>
+        +name: string
+        +onInvoiceProcessed(event: InvoiceProcessedEvent) Promise~void~
+    }
+    class InvoiceEventsSubject {
+        -observers: IInvoiceObserver[]
+        -logger: Logger
+        +registered() string[]
+        +notifyProcessed(event: InvoiceProcessedEvent) Promise~void~
+    }
+    class CustomerInvoiceEmailObserver {
+        +name: string
+        -mailer: MailerService
+        +onInvoiceProcessed(event) Promise~void~
+    }
+    class SellerInvoiceEmailObserver {
+        +name: string
+        -mailer: MailerService
+        +onInvoiceProcessed(event) Promise~void~
+    }
+    class InvoiceEmail {
+        <<abstract>>
+        #event: InvoiceProcessedEvent
+        +render()* RenderedEmail
+        #baseLayout(title, body) string
+        #money(total) string
+        #strongRow(label, value) string
+    }
+    class CustomerInvoiceEmail {
+        +render() RenderedEmail
+        -renderIssued() RenderedEmail
+        -renderFailed() RenderedEmail
+    }
+    class SellerInvoiceEmail {
+        +render() RenderedEmail
+        -renderIssued() RenderedEmail
+        -renderFailed() RenderedEmail
+    }
+
+    IInvoiceObserver <|.. CustomerInvoiceEmailObserver
+    IInvoiceObserver <|.. SellerInvoiceEmailObserver
+    InvoiceEventsSubject o--> IInvoiceObserver : notifies
+    InvoiceEmail <|-- CustomerInvoiceEmail
+    InvoiceEmail <|-- SellerInvoiceEmail
+    CustomerInvoiceEmailObserver ..> CustomerInvoiceEmail : creates
+    SellerInvoiceEmailObserver ..> SellerInvoiceEmail : creates

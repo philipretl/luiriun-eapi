@@ -1,8 +1,8 @@
-import { FactusResponseReader } from './factus-response.reader';
+import { readFactusResponse } from './factus-response.reader';
 
-describe('FactusResponseReader (v2)', () => {
+describe('readFactusResponse (v2)', () => {
   it('reads the Factus response defensively (data.bill.*)', () => {
-    const result = new FactusResponseReader({
+    const result = readFactusResponse({
       status: 'CREATED',
       data: {
         bill: {
@@ -12,7 +12,7 @@ describe('FactusResponseReader (v2)', () => {
           public_url: 'https://factus/bill/1',
         },
       },
-    }).toResult();
+    });
 
     expect(result.providerBillNumber).toBe('SETP990000001');
     expect(result.cufe).toBe('abc123');
@@ -21,7 +21,7 @@ describe('FactusResponseReader (v2)', () => {
   });
 
   it('reads QR/public URLs nested under data.links (v2 validate)', () => {
-    const result = new FactusResponseReader({
+    const result = readFactusResponse({
       status: 'Created',
       data: {
         number: 'SETP990013025',
@@ -31,7 +31,7 @@ describe('FactusResponseReader (v2)', () => {
           public_url: 'https://app-sandbox.factus.com.co/documents/bills/xyz',
         },
       },
-    }).toResult();
+    });
 
     expect(result.providerBillNumber).toBe('SETP990013025');
     expect(result.cufe).toBe('abc123');

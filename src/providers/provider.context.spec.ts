@@ -1,11 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { InvoiceProviderContext } from './provider.context';
-import { IInvoiceProvider } from './provider.interface';
+import { ProviderCapabilities } from './provider.interface';
 
-describe('InvoiceProviderContext (Strategy)', () => {
+describe('InvoiceProviderContext (álgebra de capacidades)', () => {
   const i18nMock = { translate: jest.fn() } as never;
 
-  const fakeFactus = { key: 'factus' } as IInvoiceProvider;
+  const fakeFactus = { key: 'factus' } as ProviderCapabilities;
 
   it('resolves a registered provider by key (case-insensitive)', () => {
     const ctx = new InvoiceProviderContext({ factus: fakeFactus }, i18nMock);

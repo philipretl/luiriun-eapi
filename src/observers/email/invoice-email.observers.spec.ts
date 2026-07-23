@@ -1,5 +1,5 @@
-import { CustomerInvoiceEmailObserver } from './customer-invoice-email.observer';
-import { SellerInvoiceEmailObserver } from './seller-invoice-email.observer';
+import { customerInvoiceEmailReaction } from './customer-invoice-email.observer';
+import { sellerInvoiceEmailReaction } from './seller-invoice-email.observer';
 import { MailerService } from '../../email/mailer.service';
 import { InvoiceProcessedEvent } from '../invoice-observer.interface';
 
@@ -26,10 +26,10 @@ describe('Invoice email observers', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  describe('CustomerInvoiceEmailObserver', () => {
+  describe('customerInvoiceEmailReaction', () => {
     it('emails the customer on ISSUED', async () => {
-      const observer = new CustomerInvoiceEmailObserver(mailerService);
-      await observer.onInvoiceProcessed(baseEvent());
+      const reaction = customerInvoiceEmailReaction(mailerService);
+      await reaction.react(baseEvent());
       expect(mailer.send).toHaveBeenCalledTimes(1);
       const arg = mailer.send.mock.calls[0][0];
       expect(arg.to).toBe('ana@example.com');
@@ -37,25 +37,23 @@ describe('Invoice email observers', () => {
     });
 
     it('skips when the customer has no email', async () => {
-      const observer = new CustomerInvoiceEmailObserver(mailerService);
-      await observer.onInvoiceProcessed(
-        baseEvent({ customer: { name: 'Ana' } }),
-      );
+      const reaction = customerInvoiceEmailReaction(mailerService);
+      await reaction.react(baseEvent({ customer: { name: 'Ana' } }));
       expect(mailer.send).not.toHaveBeenCalled();
     });
   });
 
-  describe('SellerInvoiceEmailObserver', () => {
+  describe('sellerInvoiceEmailReaction', () => {
     it('emails the seller on ISSUED', async () => {
-      const observer = new SellerInvoiceEmailObserver(mailerService);
-      await observer.onInvoiceProcessed(baseEvent());
+      const reaction = sellerInvoiceEmailReaction(mailerService);
+      await reaction.react(baseEvent());
       expect(mailer.send).toHaveBeenCalledTimes(1);
       expect(mailer.send.mock.calls[0][0].to).toBe('beto@example.com');
     });
 
     it('sends a failure notice to the seller on FAILED', async () => {
-      const observer = new SellerInvoiceEmailObserver(mailerService);
-      await observer.onInvoiceProcessed(
+      const reaction = sellerInvoiceEmailReaction(mailerService);
+      await reaction.react(
         baseEvent({ status: 'FAILED', errorMessage: 'Rango agotado' }),
       );
       const arg = mailer.send.mock.calls[0][0];

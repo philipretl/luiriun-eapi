@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Q as BullMQ Queue
+    participant P as InvoiceIssueProcessor
+    participant CTX as InvoiceProviderContext
+    participant PR as FactusProvider
+    participant S as InvoiceEventsSubject
+    participant O1 as SellerInvoiceEmailObserver
+    participant CB as CallbackService
+
+    Q->>P: process(job)
+    P->>CTX: resolve(invoice.provider)
+    CTX-->>P: IInvoiceProvider
+    P->>PR: issueInvoice(DomainInvoice.fromDto(dto))
+    PR-->>P: IssueResult
+    P->>S: notifyProcessed(event)
+    loop for each observer
+        S->>O1: onInvoiceProcessed(event)
+        O1-->>S: void (own try/catch)
+    end
+    P->>CB: notify(callbackUrl, payload)
+    CB-->>P: ok: boolean

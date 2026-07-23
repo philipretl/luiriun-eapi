@@ -18,6 +18,7 @@ import { InvoiceMapper } from './invoice.mapper';
 import { IInvoiceRepository } from './invoice.repository.interface';
 import { INVOICE_REPOSITORY_TOKEN } from '../types/tokens/injection.tokens';
 import { InvoiceProviderContext } from '../providers/provider.context';
+import { deleteInvoice } from '../providers/provider.operations';
 import { ProviderRequestError } from '../providers/provider.errors';
 import {
   INVOICE_ISSUE_QUEUE,
@@ -125,7 +126,7 @@ export class InvoiceService {
 
     const provider = this.providers.resolve(invoice.provider);
     try {
-      await provider.deleteInvoice(invoice.referenceCode);
+      await deleteInvoice(provider, invoice.referenceCode);
     } catch (err) {
       // 404 = the document no longer exists at the provider (already deleted
       // or never created). DELETE is idempotent: the goal (no pending doc) is

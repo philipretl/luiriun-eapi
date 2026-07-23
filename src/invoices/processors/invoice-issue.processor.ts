@@ -5,6 +5,7 @@ import { Invoice, InvoiceStatus, Prisma } from '@prisma/client';
 import { IInvoiceRepository } from '../invoice.repository.interface';
 import { INVOICE_REPOSITORY_TOKEN } from '../../types/tokens/injection.tokens';
 import { InvoiceProviderContext } from '../../providers/provider.context';
+import { issueInvoice } from '../../providers/provider.operations';
 import { Invoice as DomainInvoice } from '../../providers/domain/invoice.entity';
 import { InvoiceEventsSubject } from '../../observers/invoice-events.subject';
 import { CallbackService } from '../../callbacks/callback.service';
@@ -52,7 +53,7 @@ export class InvoiceIssueProcessor extends WorkerHost {
         provider: invoice.provider,
       });
 
-      const result = await provider.issueInvoice(DomainInvoice.fromDto(dto));
+      const result = await issueInvoice(provider, DomainInvoice.fromDto(dto));
 
       const saved = await this.repo.saveResult(invoice.id, {
         status: InvoiceStatus.ISSUED,

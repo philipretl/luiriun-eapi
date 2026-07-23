@@ -10,10 +10,10 @@ export const PROVIDER_CATALOG_REPOSITORY_TOKEN = Symbol(
   'PROVIDER_CATALOG_REPOSITORY_TOKEN',
 );
 
-/** Record<string, IInvoiceProvider> injected into the InvoiceProviderContext. */
+/** Record<string, ProviderCapabilities> injected into the InvoiceProviderContext. */
 export const INVOICE_PROVIDERS_TOKEN = Symbol('INVOICE_PROVIDERS_TOKEN');
 
 export const INVOICE_MAPPER_TOKEN = Symbol('INVOICE_MAPPER_TOKEN');
 
-/** IInvoiceObserver[] injected into the InvoiceEventsSubject (Observer pattern). */
+/** NamedReaction[] injected into the InvoiceEventsSubject (Observer pattern con HOF). */
 export const INVOICE_OBSERVERS_TOKEN = Symbol('INVOICE_OBSERVERS_TOKEN');

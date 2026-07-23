@@ -1,0 +1,55 @@
+classDiagram
+    direction LR
+    class IInvoiceProvider {
+        <<interface>>
+        +key: string
+        +issueInvoice(input: Invoice) Promise~IssueResult~
+        +getInvoice(providerBillNumber: string) Promise~InvoiceStatusResult~
+        +downloadPdf(providerBillNumber: string) Promise~Buffer~
+        +deleteInvoice(referenceCode: string) Promise~unknown~
+    }
+    class InvoiceProviderContext {
+        -providers: Record~string, IInvoiceProvider~
+        -i18n: I18nService
+        +resolve(providerKey: string) IInvoiceProvider
+        +available() string[]
+    }
+    class FactusProvider {
+        +key: string
+        -http: AxiosInstance
+        -salesRangeId: number
+        -salesRangeCachedAt: number
+        +issueInvoice(input: Invoice) Promise~IssueResult~
+        +getInvoice(n: string) Promise~InvoiceStatusResult~
+        +downloadPdf(n: string) Promise~object~
+        +deleteInvoice(referenceCode: string) Promise~unknown~
+        -resolveSalesRangeId() Promise~number~
+        -authedPost(path, body) Promise~T~
+        -authedDelete(path) Promise~T~
+    }
+    class FactusAuthService {
+        +getToken() Promise~string~
+        +invalidate() void
+    }
+    class FactusRequestBuilder {
+        -invoice: Invoice
+        +build() FactusBillRequest
+        -buildCustomer() FactusCustomer
+        -buildItems() FactusItem[]
+        -buildPaymentDetails() FactusPaymentDetail[]
+        -formatNumber(v, fallback) string
+    }
+    class FactusResponseReader {
+        -response: FactusBillResponse
+        +toResult() IssueResult
+        -bill() Record
+        -asString(v) string
+    }
+
+    IInvoiceProvider <|.. FactusProvider : realization
+    InvoiceProviderContext o--> IInvoiceProvider : resolves by key
+    FactusProvider ..> FactusAuthService : uses
+    FactusProvider ..> FactusRequestBuilder : creates per request
+    FactusProvider ..> FactusResponseReader : creates per response
+    FactusProvider ..> Invoice : consumes
+    FactusProvider ..> IssueResult : produces

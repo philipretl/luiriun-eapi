@@ -1,0 +1,44 @@
+classDiagram
+    direction LR
+    note for ProviderCapabilities "«algebra» (M1): vocabulario primitivo por proveedor (record of functions). Cada proveedor lo provee UNA vez."
+    note for provider_operations "«module»: las OPERACIONES son funciones sobre el algebra. Anadir una operacion nueva = una funcion nueva aqui, SIN tocar los proveedores existentes (Open/Closed en el eje de operaciones)."
+    class ProviderCapabilities {
+        <<algebra>>
+        +key: string
+        +authedPost(path, body) Promise~T~
+        +authedGet(path) Promise~T~
+        +authedDelete(path) Promise~T~
+        +toRequest(invoice) unknown
+        +fromResponse(raw) IssueResult
+    }
+    class provider_operations {
+        <<module · orchestration>>
+        +issueInvoice(cap, invoice) Promise~IssueResult~
+        +getInvoice(cap, number) Promise~InvoiceStatusResult~
+        +downloadPdf(cap, number) Promise~object~
+        +deleteInvoice(cap, ref) Promise~unknown~
+        +issueCreditNote(cap, note) Promise~IssueResult~
+    }
+    class FactusCapabilities {
+        +key: string
+        +authedPost(path, body) Promise~T~
+        +authedGet(path) Promise~T~
+        +authedDelete(path) Promise~T~
+        +toRequest(invoice) FactusBillRequest
+        +fromResponse(raw) IssueResult
+    }
+    class AlegraCapabilities {
+        +key: string
+        +toRequest(invoice) AlegraBill
+        +fromResponse(raw) IssueResult
+    }
+    class InvoiceProviderContext {
+        -capabilities: Record~string, ProviderCapabilities~
+        +resolve(key) ProviderCapabilities
+    }
+
+    ProviderCapabilities <|.. FactusCapabilities : realization
+    ProviderCapabilities <|.. AlegraCapabilities : realization (nuevo TIPO)
+    provider_operations ..> ProviderCapabilities : interpreta (pure)
+    InvoiceProviderContext o--> ProviderCapabilities : resolves by key
+    note for AlegraCapabilities "Anadir un proveedor = un nuevo algebra-instance. Eje de TIPOS: O(1) (ya era optimo en OO)."

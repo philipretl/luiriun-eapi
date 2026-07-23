@@ -16,8 +16,15 @@ describe('InvoiceService', () => {
   const mapper = { toResponse: jest.fn((i) => ({ id: i.id })) };
   const config = { getOrThrow: jest.fn().mockReturnValue('factus') };
   const i18n = { translate: jest.fn() };
-  const deleteInvoice = jest.fn();
-  const providers = { resolve: jest.fn(() => ({ deleteInvoice })) };
+  // Álgebra de capacidades: la operación deleteInvoice compone del(deletePath(ref)).
+  const del = jest.fn();
+  const providers = {
+    resolve: jest.fn(() => ({
+      key: 'factus',
+      del,
+      deletePath: (ref: string) => `/v2/bills/destroy/reference/${ref}`,
+    })),
+  };
 
   const service = new InvoiceService(
     repo as never,
@@ -93,7 +100,9 @@ describe('InvoiceService', () => {
     const res = await service.delete('inv-1');
 
     expect(providers.resolve).toHaveBeenCalledWith('factus');
-    expect(deleteInvoice).toHaveBeenCalledWith('SALE-001');
+    expect(del).toHaveBeenCalledWith(
+      '/v2/bills/destroy/reference/SALE-001',
+    );
     expect(repo.setStatus).toHaveBeenCalledWith('inv-1', 'CANCELLED');
     expect(repo.addEvent).toHaveBeenCalledWith('inv-1', 'CANCELLED');
     expect(res).toEqual({ id: 'inv-1' });
@@ -110,7 +119,7 @@ describe('InvoiceService', () => {
     await expect(service.delete('inv-2')).rejects.toBeInstanceOf(
       ConflictException,
     );
-    expect(deleteInvoice).not.toHaveBeenCalled();
+    expect(del).not.toHaveBeenCalled();
     expect(repo.setStatus).not.toHaveBeenCalled();
   });
 
@@ -122,7 +131,7 @@ describe('InvoiceService', () => {
       referenceCode: 'SALE-003',
     });
     repo.setStatus.mockResolvedValue({ id: 'inv-3', status: 'CANCELLED' });
-    deleteInvoice.mockRejectedValueOnce(
+    del.mockRejectedValueOnce(
       new ProviderRequestError('Factus respondió 404: {...}', 404),
     );
 
@@ -139,7 +148,7 @@ describe('InvoiceService', () => {
       provider: 'factus',
       referenceCode: 'SALE-004',
     });
-    deleteInvoice.mockRejectedValueOnce(
+    del.mockRejectedValueOnce(
       new ProviderRequestError('Factus respondió 409: {...}', 409),
     );
 

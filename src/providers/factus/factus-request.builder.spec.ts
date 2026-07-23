@@ -1,4 +1,4 @@
-import { FactusRequestBuilder } from './factus-request.builder';
+import { buildFactusRequest } from './factus-request.builder';
 import { Invoice } from '../domain/invoice.entity';
 import { CreateInvoiceDto } from '../../invoices/dto/create-invoice.dto';
 
@@ -28,7 +28,7 @@ describe('FactusRequestBuilder (v2)', () => {
   };
 
   it('maps the domain invoice → Factus v2 payload with defaults', () => {
-    const req = new FactusRequestBuilder(Invoice.fromDto(dto)).build();
+    const req = buildFactusRequest(Invoice.fromDto(dto));
 
     expect(req.document).toBe('01');
     expect(req.operation_type).toBe('10');
