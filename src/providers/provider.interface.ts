@@ -104,4 +104,11 @@ export interface IInvoiceProvider {
 
   /** Downloads the PDF (buffer) or returns a signed URL. */
   downloadPdf(providerBillNumber: string): Promise<Buffer | { url: string }>;
+
+  /**
+   * Deletes/cancels a document by its `referenceCode`. Only valid while the
+   * document is NOT yet validated by the DIAN (i.e. still pending). Used to
+   * unblock the provider's "pending document" conflict.
+   */
+  deleteInvoice(referenceCode: string): Promise<unknown>;
 }

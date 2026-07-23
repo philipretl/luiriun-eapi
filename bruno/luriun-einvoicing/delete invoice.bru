@@ -1,0 +1,20 @@
+meta {
+  name: delete invoice
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/invoices/3500ac87-4f3d-478e-a0be-c1d2af8ea098
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Consulta el estado de la factura creada. Repite hasta ver `status: ISSUED`
+  (con `cufe`/`publicUrl`) o `FAILED` (con `errorMessage`).
+}

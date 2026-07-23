@@ -23,7 +23,7 @@ body:json {
   {
     "tenantId": "demo-tenant",
     "provider": "factus",
-    "referenceCode": "SALE-{{idemKey}}",
+    "referenceCode": "SALE2-{{idemKey}}",
     "observation": "Factura de prueba desde Bruno",
     "total": 59500,
     "seller": {
@@ -53,7 +53,7 @@ body:json {
     "items": [
       {
         "codeReference": "P-001",
-        "name": "Producto de prueba",
+        "name": "Producto de prueba2",
         "quantity": 1,
         "price": 50000,
         "discountRate": 0,
@@ -75,11 +75,11 @@ script:post-response {
 
 docs {
   Emite una factura (Factus v2, async). Responde 202 con data.id.
-
+  
   El `numberingRangeId` YA NO se envía: el microservicio resuelve solo el rango
   de "Factura de Venta" activo de la cuenta Factus (y lo cachea). Se puede forzar
   uno con la env FACTUS_NUMBERING_RANGE_ID o enviando "numberingRangeId" en el body.
-
+  
   Códigos (ejemplo oficial v2): identification_document_code 31 (NIT),
   legal_organization_code 1, tribute_code ZZ, unit_measure_code 94,
   standard_code 999, tax 01 (IVA) 19%.
