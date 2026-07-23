@@ -4,7 +4,6 @@ import { INVOICE_PROVIDERS_TOKEN } from '../types/tokens/injection.tokens';
 import { IInvoiceProvider } from './provider.interface';
 import { FactusProvider } from './factus/factus.provider';
 import { FactusAuthService } from './factus/factus-auth.service';
-import { FactusMapper } from './factus/factus.mapper';
 import { FactusController } from './factus/factus.controller';
 
 /**
@@ -19,7 +18,6 @@ import { FactusController } from './factus/factus.controller';
   controllers: [FactusController],
   providers: [
     FactusAuthService,
-    FactusMapper,
     FactusProvider,
     {
       provide: INVOICE_PROVIDERS_TOKEN,
@@ -27,10 +25,11 @@ import { FactusController } from './factus/factus.controller';
         factus: FactusProvider,
       ): Record<string, IInvoiceProvider> => {
         const providers: IInvoiceProvider[] = [factus];
-        return providers.reduce<Record<string, IInvoiceProvider>>((acc, p) => {
-          acc[p.key] = p;
-          return acc;
-        }, {});
+        const registry: Record<string, IInvoiceProvider> = {};
+        for (const provider of providers) {
+          registry[provider.key] = provider;
+        }
+        return registry;
       },
       inject: [FactusProvider],
     },
