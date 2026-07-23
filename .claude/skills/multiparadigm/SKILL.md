@@ -17,8 +17,10 @@ técnica sobre el repositorio actual.
 2. **Lee, a demanda, los documentos de `referencia/`** que cada fase necesite (son la fuente de
    verdad conceptual; no inventes criterios ni métricas fuera de ellos).
 3. **Ejecuta las seis fases en orden** (Detección → Patrones → Reglas de negocio → Aplicación de
-   la técnica → Refactorización → Delta de flexibilidad) y devuelve el reporte en el formato de
-   `referencia/06-formato-salida.md`.
+   la técnica → Refactorización → Delta de flexibilidad) y **escribe la salida como artefactos** en
+   un directorio `multiparadigm-<fecha>/` en la raíz del repo (reporte por fases, `tasks.md` y
+   diagramas UML `.mmd`+`.svg` renderizados), según `referencia/06-formato-salida.md`. En la
+   consola, solo un resumen + la ruta del directorio.
 4. **Auditoría humana universal:** ningún cambio se aplica sin aprobación explícita. Con
    aprobación, aplica al working tree y corre las pruebas existentes para verificar que el
    comportamiento se preserva. No hagas commit ni push salvo que el usuario lo pida.
@@ -29,7 +31,8 @@ técnica sobre el repositorio actual.
 - `/multiparadigm <ruta>` — analiza un archivo o directorio.
 - `/multiparadigm --domain "<texto>"` — aporta contexto de dominio.
 - `/multiparadigm --deltas <archivo>` — usa una lista declarada de pasos de evolución.
-- `/multiparadigm --dry-run` — solo análisis y propuesta; nunca escribe.
+- `/multiparadigm --dry-run` — escribe el directorio de artefactos; no modifica el código fuente.
+- `/multiparadigm --no-render` — genera los diagramas `.mmd` pero omite el render SVG (mermaid-cli).
 - `/multiparadigm --target <lang>` — propone la refactorización en otro lenguaje multiparadigma.
 
 Si no hay argumentos y el repo es ambiguo (lenguaje o dominio poco claros), pregunta una vez

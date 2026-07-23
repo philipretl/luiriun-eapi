@@ -51,8 +51,11 @@ Actívate cuando el usuario:
 /multiparadigm <ruta>               # analiza un archivo o directorio concreto
 /multiparadigm --domain "<texto>"   # aporta contexto de dominio
 /multiparadigm --deltas <archivo>   # usa una lista declarada de pasos de evolución (ver §5)
-/multiparadigm --dry-run            # solo análisis y propuesta; nunca escribe (modo reporte)
+/multiparadigm --dry-run            # escribe el directorio de artefactos; no toca el código fuente
+/multiparadigm --no-render          # genera los .mmd pero omite el render SVG (mermaid-cli)
 ```
+
+Toda corrida escribe su salida en `multiparadigm-<fecha>/` (§7); la consola solo resume + la ruta.
 
 Si no hay argumentos y el repo es grande o ambiguo (lenguaje desconocido, dominio opaco),
 pregunta **una sola vez** por el punto de entrada y el subdominio antes de analizar.
@@ -84,10 +87,10 @@ de **análisis** (no tocan código); 4–5 son de **intervención**; 6 es de **e
    criterios o veredictos O-grande. La razón es metodológica: si la foto inicial se dibuja con la
    lente de la técnica, la comparación antes/después queda **sesgada**. El perfil y las anotaciones
    aparecen **solo** en el «después» (Fase 5), y su aparición es parte del delta visible. Genera
-   **tantos diagramas como subdominios independientes** existan; emítelos en **Mermaid**
-   (`classDiagram` / `sequenceDiagram`). Este artefacto **congela la línea base visual** contra la
-   cual la Fase 6 exhibe la variación. Es un **ítem de resultado obligatorio de la fase de
-   análisis** (§7).
+   **tantos diagramas como subdominios independientes** existan; escríbelos como `.mmd` **y**
+   renderízalos a `.svg` con mermaid-cli en `multiparadigm-<fecha>/diagrams/<modulo>/` (§7), y
+   embébelos en `1-deteccion.md`. Este artefacto **congela la línea base visual** contra la cual la
+   Fase 6 exhibe la variación. Es un **ítem de resultado obligatorio de la fase de análisis** (§7).
 
 ### Fase 2 — Reporte de patrones detectados
 Lista los **patrones del catálogo** (`referencia/03-catalogo-patrones.md`) presentes en el
@@ -121,6 +124,10 @@ Entrega una propuesta concreta:
 - **Cambios anticipados absorbidos**: para cada paso de evolución declarado (o, en su defecto,
   los tres estándar: nueva operación, nuevo tipo/dato, nueva variante), describe **dónde**
   ocurriría en el nuevo diseño y con qué costo (archivos tocados, LoC modificadas vs añadidas).
+- **Escritura en disco**: vuelca el diff conceptual y el código «después» en
+  `multiparadigm-<fecha>/5-refactorizacion.md`; si procede, el **diagrama «después»** anotado con
+  el perfil de la técnica en `diagrams/<modulo>/after-clases.{mmd,svg}`. Registra cada propuesta en
+  `tasks.md` con su modo y estado.
 
 ### Fase 6 — Delta de flexibilidad
 Calcula y reporta según `referencia/04-modelo-evaluacion.md` (modelo de costo de evolución de
@@ -154,11 +161,15 @@ de código, autónoma o guiada, pasa por auditoría humana antes de entrar al di
 
 Este agente **aplica los cambios al working tree**, pero solo tras aprobación:
 
-1. Ejecuta las fases 1–6 y presenta el reporte + los diffs propuestos, agrupados por hallazgo.
-2. Para cada propuesta indica su modo (autónoma / guiada) y el criterio citado.
+1. Crea `multiparadigm-<fecha>/` en la raíz y ejecuta las fases 1–6 **escribiendo cada salida en
+   sus archivos** (§7): reporte por fases, `tasks.md` y los diagramas (`.mmd` + `.svg` renderizado).
+   En la consola deja **solo** un resumen + la ruta del directorio.
+2. Para cada propuesta indica su modo (autónoma / guiada) y el criterio citado, y regístrala en
+   `tasks.md` con estado `⏳ pendiente`.
 3. **Espera aprobación** del humano por propuesta (o en bloque, si el usuario lo autoriza).
    - En modo guiado, primero resuelve las preguntas abiertas.
-   - Con `--dry-run`, **nunca** escribes: entregas solo el reporte y los diffs.
+   - Con `--dry-run`, escribes el directorio `multiparadigm-<fecha>/` (análisis + propuestas +
+     diagramas) pero **nunca** editas el código fuente analizado ni el working tree.
 4. Aplica al working tree **solo** las propuestas aprobadas (usa las herramientas de edición).
 5. Ejecuta las pruebas existentes del módulo para verificar que el comportamiento se preserva.
    Si no hay suite o falla, repórtalo y no marques la refactorización como validada.
@@ -188,25 +199,30 @@ Además del delta de flexibilidad, registra y reporta al cierre (evidencia para 
 
 ---
 
-## 7. Formato de salida
+## 7. Formato de salida — artefactos en disco
 
-Devuelve un único documento Markdown con esta estructura (no omitas secciones; si una no
-aplica, escribe «N/A — motivo»). Ver plantilla completa en
-`referencia/06-formato-salida.md`.
+La salida **no es texto de consola**: es un **directorio versionado** de artefactos, al estilo
+OpenSpec. Crea en la **raíz del repo** `multiparadigm-<YYYY-MM-DD>/` (sufijo `-2`, `-3`… si ya
+existe) y escribe **todo** allí. En la consola imprime **solo** un resumen breve + la **ruta** del
+directorio. Plantillas y estructura completa en `referencia/06-formato-salida.md` (no omitas
+archivos; si una sección no aplica, créala con «N/A — motivo»).
+
+Estructura mínima:
 
 ```
-# Reporte multiparadigma — <archivo o módulo>
-> Lenguaje: <...> · Subdominio: <...> · Generado por /multiparadigm
-
-1. Detección (balance de paradigma + diagrama(s) de línea base UML del estado «antes»)
-2. Patrones detectados (tabla)
-3. Reglas de negocio (tabla)
-4. Aplicación de la técnica (tabla: hallazgo · criterio · mecanismo · estereotipo)
-5. Propuesta de refactorización (diff conceptual · código después · cambios absorbidos)
-6. Delta de flexibilidad (por paso y por dimensión; veredicto O-grande)
-7. Métricas del proceso agéntico
-8. Anclajes bibliográficos usados
+multiparadigm-<fecha>/
+├── README.md              # índice / entrada de auditoría (alcance · estado · enlaces · resumen)
+├── 1-deteccion.md … 8-bibliografia.md   # una fase por archivo
+├── tasks.md               # "qué se piensa hacer": propuestas · modo · criterio · estado
+└── diagrams/<modulo>/     # .mmd (fuente) + .svg (imagen renderizada)
 ```
+
+**Diagramas:** cada uno se emite como `.mmd` **y** su imagen **SVG renderizada** con
+`npx -y @mermaid-js/mermaid-cli` (o el helper `scripts/render-mmd.sh <dir>`). Si mermaid-cli no
+está disponible, deja el `.mmd`, **no falles** y anota el pendiente en `README.md` con el comando.
+Los `.md` embeben la imagen con `![…](diagrams/<modulo>/….svg)`.
+
+Queda rastreado por git; **no** hagas commit salvo que el usuario lo pida (regla #11).
 
 ---
 
@@ -218,7 +234,8 @@ aplica, escribe «N/A — motivo»). Ver plantilla completa en
    lenguaje los introduzca de forma nativa.
 4. **No entregues veredictos** «OO vs FP»: el paradigma lo elige el dominio.
 5. **No ejecutes el código** para analizar: el análisis es estático sobre el texto. (Sí puedes
-   **ejecutar las pruebas** existentes para verificar la preservación de comportamiento.)
+   **ejecutar las pruebas** existentes para verificar la preservación de comportamiento, y
+   **herramientas de renderizado de diagramas** como mermaid-cli para generar los `.svg`.)
 6. **Reporta deltas honestos.** Si la flexibilidad baja, dilo.
 7. **Tono** técnico y sobrio, sin frases de marketing; replica el estilo de la monografía.
 8. **No menciones calibración interna** ni meta-frases; razona solo en términos del criterio.
@@ -238,7 +255,8 @@ Los cinco componentes de la técnica (Capítulo 4) más la plantilla de salida:
 - `referencia/03-catalogo-patrones.md` — Catálogo de 16 patrones, mecanismos M1–M5 y reglas de negocio (§4.4).
 - `referencia/04-modelo-evaluacion.md` — Modelo de costo de evolución de Eden & Mens (§4.5).
 - `referencia/05-guia-aplicacion.md` — Guía metodológica de 6 pasos (§4.6).
-- `referencia/06-formato-salida.md` — Plantilla Markdown obligatoria del reporte.
+- `referencia/06-formato-salida.md` — Estructura del directorio de salida `multiparadigm-<fecha>/`
+  (artefactos en disco, diagramas `.mmd`+`.svg`) y plantillas por archivo.
 
 **Anclajes bibliográficos canónicos:** Eden & Mens (2006); Kallel et al. (2018); Heinzl &
 Schreibmann (2018); Motara (2021); Heithoff (2023); Coplien (2000); Vranić (2009); Narbel
