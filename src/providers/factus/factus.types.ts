@@ -63,6 +63,25 @@ export interface FactusBillRequest {
 }
 
 /**
+ * Credit-note creation/validation request (Factus v2, POST
+ * /v2/credit-notes/validate). Reuses the customer/item/payment shapes of the
+ * invoice; adds the correction concept, the operation type and the reference to
+ * the corrected invoice. `customer` is optional: if omitted, Factus copies it
+ * from the invoice referenced by `bill_number`.
+ */
+export interface FactusCreditNoteRequest {
+  reference_code: string;
+  correction_concept_code: string;
+  customization_id: string;
+  bill_number?: string;
+  numbering_range_id: number;
+  observation?: string;
+  payment_details: FactusPaymentDetail[];
+  customer?: FactusCustomer;
+  items: FactusItem[];
+}
+
+/**
  * Creation/validation response. The exact shape is read defensively
  * (`data.bill.*` with fallbacks). QR/public/PDF URLs arrive nested under
  * `data.links` in the v2 validate response.

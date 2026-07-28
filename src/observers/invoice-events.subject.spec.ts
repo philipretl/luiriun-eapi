@@ -1,6 +1,6 @@
 import { InvoiceEventsSubject } from './invoice-events.subject';
 import {
-  IInvoiceObserver,
+  NamedReaction,
   InvoiceProcessedEvent,
 } from './invoice-observer.interface';
 
@@ -16,37 +16,37 @@ const event: InvoiceProcessedEvent = {
 };
 
 describe('InvoiceEventsSubject (Observer)', () => {
-  it('notifies every registered observer', async () => {
-    const a: IInvoiceObserver = {
+  it('notifies every registered reaction', async () => {
+    const a: NamedReaction = {
       name: 'a',
-      onInvoiceProcessed: jest.fn().mockResolvedValue(undefined),
+      react: jest.fn().mockResolvedValue(undefined),
     };
-    const b: IInvoiceObserver = {
+    const b: NamedReaction = {
       name: 'b',
-      onInvoiceProcessed: jest.fn().mockResolvedValue(undefined),
+      react: jest.fn().mockResolvedValue(undefined),
     };
     const subject = new InvoiceEventsSubject([a, b]);
 
     await subject.notifyProcessed(event);
 
-    expect(a.onInvoiceProcessed).toHaveBeenCalledWith(event);
-    expect(b.onInvoiceProcessed).toHaveBeenCalledWith(event);
+    expect(a.react).toHaveBeenCalledWith(event);
+    expect(b.react).toHaveBeenCalledWith(event);
     expect(subject.registered()).toEqual(['a', 'b']);
   });
 
-  it('isolates failures: one failing observer does not block the others', async () => {
-    const failing: IInvoiceObserver = {
+  it('isolates failures: one failing reaction does not block the others', async () => {
+    const failing: NamedReaction = {
       name: 'failing',
-      onInvoiceProcessed: jest.fn().mockRejectedValue(new Error('smtp down')),
+      react: jest.fn().mockRejectedValue(new Error('smtp down')),
     };
-    const ok: IInvoiceObserver = {
+    const ok: NamedReaction = {
       name: 'ok',
-      onInvoiceProcessed: jest.fn().mockResolvedValue(undefined),
+      react: jest.fn().mockResolvedValue(undefined),
     };
     const subject = new InvoiceEventsSubject([failing, ok]);
 
     await expect(subject.notifyProcessed(event)).resolves.toBeUndefined();
-    expect(ok.onInvoiceProcessed).toHaveBeenCalledTimes(1);
+    expect(ok.react).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing (no throw) when there are no observers', async () => {

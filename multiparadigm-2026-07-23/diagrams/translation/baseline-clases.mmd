@@ -1,0 +1,19 @@
+classDiagram
+    direction TB
+
+    class factus_request_builder {
+        -fmt(v, fallback) string
+        -buildCustomer(customer) FactusCustomer
+        -buildItems(items) FactusItem[]
+        -buildPaymentDetails(details) FactusPaymentDetail[]
+        +applyDianDefaults(partial, invoice) FactusBillRequest
+        +buildFactusRequest(invoice) FactusBillRequest
+    }
+    class factus_response_reader {
+        -asString(v) string
+        -pickBill(response) object
+        +readFactusResponse(response) IssueResult
+    }
+
+    factus_request_builder ..> Invoice : lee
+    factus_response_reader ..> IssueResult : produce

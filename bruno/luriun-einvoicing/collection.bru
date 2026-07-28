@@ -18,7 +18,15 @@ docs {
     o `FAILED` (con `errorMessage`).
   - Correos (cliente + vendedor) en Mailpit: http://localhost:8025
 
-  > Ajusta en **Create Invoice** los IDs de catálogo de Factus según tu sandbox.
+  ## Flujo nota crédito
+  - **Create Credit Note** → 202 con `data.id` (se guarda en `creditNoteId`).
+    Requiere `correctionConceptCode` y `billNumber` (número de la factura a
+    corregir). Ajusta `billNumber` al número real emitido por tu sandbox.
+  - **Get Credit Note** → estado; al terminar verás `ISSUED` (con `cude`) o
+    `FAILED`. **List Credit Notes** lista las últimas.
+
+  > Ajusta en **Create Invoice** / **Create Credit Note** los IDs de catálogo de
+  > Factus según tu sandbox.
 }
 
 script:pre-request {

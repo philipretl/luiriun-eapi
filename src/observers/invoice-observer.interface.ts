@@ -1,14 +1,16 @@
 /**
- * Observer pattern for invoicing events.
+ * Observer pattern for invoicing events, reformulado con **HOF** (M4).
  *
  * The `InvoiceEventsSubject` (observable subject) notifies all registered
- * observers when an invoice is processed. Each observer reacts independently
+ * reactions when an invoice is processed. Each reaction reacts independently
  * (send an email to the customer, to the seller, webhook, metrics, …) without
  * the emitter knowing their details.
  *
- * Adding a new reaction = create a class that implements IInvoiceObserver and
- * register it in the array of the INVOICE_OBSERVERS_TOKEN token. Zero changes
- * to the subject or to whatever triggers the event.
+ * En vez de una interfaz de un solo método envuelta en una clase `@Injectable`,
+ * una reacción es una **función** `InvoiceReaction` con un `name` asociado para
+ * diagnóstico (`NamedReaction`). Añadir una reacción nueva = una función nueva
+ * registrada en el array del token INVOICE_OBSERVERS_TOKEN. Cero cambios al
+ * subject ni a quien dispara el evento.
  */
 
 export interface InvoiceParty {
@@ -35,9 +37,14 @@ export interface InvoiceProcessedEvent {
   processedAt: string;
 }
 
-export interface IInvoiceObserver {
-  /** Stable name for logs/diagnostics. */
+/**
+ * Reacción a una factura procesada (M4): función que recibe el evento. Debe
+ * gestionar su propio error; el subject además la aísla en un try/catch.
+ */
+export type InvoiceReaction = (event: InvoiceProcessedEvent) => Promise<void>;
+
+/** Reacción con un nombre estable para logs/diagnóstico (`/health`). */
+export interface NamedReaction {
   readonly name: string;
-  /** Reacts to a processed invoice. Must not throw: handles its own error. */
-  onInvoiceProcessed(event: InvoiceProcessedEvent): Promise<void>;
+  readonly react: InvoiceReaction;
 }

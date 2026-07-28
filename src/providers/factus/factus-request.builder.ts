@@ -1,102 +1,49 @@
 import { Invoice } from '../domain/invoice.entity';
+import { FactusBillRequest } from './factus.types';
 import {
-  FactusBillRequest,
-  FactusCustomer,
-  FactusItem,
-  FactusItemTax,
-  FactusPaymentDetail,
-} from './factus.types';
+  buildCustomer,
+  buildItems,
+  buildPaymentDetails,
+} from './factus-sections';
 
 /**
- * Traduce la entidad de dominio {@link Invoice} al formato **v2** de Factus, de
- * forma **imperativa**: arma la petición sección por sección con métodos
- * privados y bucles `for`, aplicando aquí los valores por defecto propios del
- * payload de Factus/DIAN. Se instancia por petición (no es un singleton).
+ * Traducción de la entidad de dominio {@link Invoice} al formato **v2** de Factus.
+ *
+ * «module» «pure» (M4) — pipeline puro por composición de funciones: la entrada
+ * es el dato (`Invoice`), no un campo de un objeto con estado. Cada sub-función
+ * es referencialmente transparente. Las secciones cliente/ítems/pagos se reúsan
+ * desde {@link ./factus-sections} (compartidas con la nota crédito) y los valores
+ * por defecto DIAN se aíslan en {@link applyDianDefaults}.
  */
-export class FactusRequestBuilder {
-  private readonly invoice: Invoice;
 
-  constructor(invoice: Invoice) {
-    this.invoice = invoice;
-  }
+/**
+ * «pure» — Regla de negocio R1: valores por defecto del payload DIAN/Factus,
+ * aislados del armado de las secciones. Por defecto Factus envía el correo
+ * oficial (con PDF/XML) al CLIENTE; el correo al VENDEDOR lo maneja el Observer.
+ */
+export const applyDianDefaults = (
+  partial: Omit<
+    FactusBillRequest,
+    'document' | 'numbering_range_id' | 'operation_type' | 'send_email'
+  >,
+  invoice: Invoice,
+): FactusBillRequest => ({
+  ...partial,
+  document: invoice.document ?? '01',
+  numbering_range_id: invoice.numberingRangeId ?? 0,
+  operation_type: invoice.operationType ?? '10',
+  send_email: invoice.sendEmail ?? true,
+});
 
-  build(): FactusBillRequest {
-    const request: FactusBillRequest = {
-      reference_code: this.invoice.referenceCode,
-      document: this.invoice.document ?? '01',
-      numbering_range_id: this.invoice.numberingRangeId ?? 0,
-      operation_type: this.invoice.operationType ?? '10',
-      // Por defecto Factus envía el correo oficial (con PDF/XML) al CLIENTE.
-      // El correo al VENDEDOR lo maneja aparte nuestro Observer.
-      send_email: this.invoice.sendEmail ?? true,
-      observation: this.invoice.observation,
-      payment_details: this.buildPaymentDetails(),
-      customer: this.buildCustomer(),
-      items: this.buildItems(),
-    };
-    return request;
-  }
-
-  private buildCustomer(): FactusCustomer {
-    const customer = this.invoice.customer;
-    return {
-      identification_document_code: customer.identificationDocumentCode,
-      identification: customer.identification,
-      dv: customer.dv,
-      names: customer.names,
-      company: customer.company,
-      trade_name: customer.tradeName,
-      address: customer.address,
-      email: customer.email,
-      phone: customer.phone,
-      legal_organization_code: customer.legalOrganizationCode,
-      tribute_code: customer.tributeCode,
-      country_code: customer.countryCode ?? 'CO',
-      municipality_code: customer.municipalityCode,
-    };
-  }
-
-  private buildItems(): FactusItem[] {
-    const items: FactusItem[] = [];
-    for (const item of this.invoice.items) {
-      const taxes: FactusItemTax[] = [];
-      for (const tax of item.taxes) {
-        taxes.push({ code: tax.code, rate: tax.rate });
-      }
-      items.push({
-        code_reference: item.codeReference,
-        name: item.name,
-        quantity: this.formatNumber(item.quantity, 1),
-        discount_rate: this.formatNumber(item.discountRate, 0),
-        price: this.formatNumber(item.price, 0),
-        unit_measure_code: item.unitMeasureCode ?? '94',
-        standard_code: item.standardCode ?? '999',
-        taxes,
-      });
-    }
-    return items;
-  }
-
-  private buildPaymentDetails(): FactusPaymentDetail[] {
-    const details: FactusPaymentDetail[] = [];
-    if (this.invoice.paymentDetails.length === 0) {
-      // Por defecto: contado/efectivo.
-      details.push({ payment_form: 1, payment_method_code: '10' });
-      return details;
-    }
-    for (const payment of this.invoice.paymentDetails) {
-      details.push({
-        payment_form: payment.paymentForm ?? 1,
-        payment_method_code: payment.paymentMethodCode ?? '10',
-        reference_code: payment.referenceCode,
-        amount: payment.amount,
-        due_date: payment.dueDate,
-      });
-    }
-    return details;
-  }
-
-  private formatNumber(value: number | undefined, fallback: number): string {
-    return (value ?? fallback).toFixed(2);
-  }
-}
+/** «pure» — Invoice → FactusBillRequest por composición. */
+export const buildFactusRequest = (invoice: Invoice): FactusBillRequest =>
+  applyDianDefaults(
+    {
+      reference_code: invoice.referenceCode,
+      observation: invoice.observation,
+      payment_details: buildPaymentDetails(invoice.paymentDetails),
+      customer: buildCustomer(invoice.customer),
+      items: buildItems(invoice.items),
+    },
+    invoice,
+  );

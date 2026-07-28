@@ -10,6 +10,9 @@ export interface FactusConfig {
   /** Manual override of the sales numbering range. If omitted, the
    *  provider automatically resolves the active "Factura de Venta" one. */
   numberingRangeId?: number;
+  /** Manual override of the credit-note numbering range. If omitted, the
+   *  provider automatically resolves the active "Nota Crédito" one. */
+  creditNoteNumberingRangeId?: number;
   clientId?: string;
   clientSecret?: string;
   username?: string;
@@ -51,6 +54,10 @@ export default (): AppConfig => ({
     apiVersion: process.env.FACTUS_API_VERSION ?? 'v2',
     numberingRangeId: process.env.FACTUS_NUMBERING_RANGE_ID
       ? parseInt(process.env.FACTUS_NUMBERING_RANGE_ID, 10)
+      : undefined,
+    creditNoteNumberingRangeId: process.env
+      .FACTUS_CREDIT_NOTE_NUMBERING_RANGE_ID
+      ? parseInt(process.env.FACTUS_CREDIT_NOTE_NUMBERING_RANGE_ID, 10)
       : undefined,
     clientId: process.env.FACTUS_CLIENT_ID,
     clientSecret: process.env.FACTUS_CLIENT_SECRET,

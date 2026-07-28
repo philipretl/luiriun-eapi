@@ -2,56 +2,39 @@ import { IssueResult } from '../domain/issue-result';
 import { FactusBillResponse } from './factus.types';
 
 /**
- * Lee la respuesta de creación/validación de Factus y produce un
- * {@link IssueResult} de dominio. La lectura es **defensiva** e imperativa: los
- * campos pueden llegar bajo `data.bill.*`, `data.*` o anidados en `data.links`
- * según el endpoint/versión. Se instancia por respuesta.
+ * Lectura de la respuesta de creación/validación de Factus → {@link IssueResult}
+ * de dominio.
+ *
+ * «module» «pure» (M4) — función pura: la lectura defensiva (los campos pueden
+ * llegar bajo `data.bill.*`, `data.*` o anidados en `data.links` según el
+ * endpoint/versión) se resuelve por composición y construye el objeto de valor
+ * inmutable de una sola vez, sin estado por-respuesta.
  */
-export class FactusResponseReader {
-  private readonly response: FactusBillResponse;
 
-  constructor(response: FactusBillResponse) {
-    this.response = response;
-  }
+const asString = (value: unknown): string | undefined =>
+  value === undefined || value === null ? undefined : String(value);
 
-  toResult(): IssueResult {
-    const bill = this.bill();
-    const links = (bill.links ?? {}) as Record<string, unknown>;
+const pickBill = (response: FactusBillResponse): Record<string, unknown> => {
+  const data = response.data ?? {};
+  return (data.bill ?? data) as Record<string, unknown>;
+};
 
-    const result = new IssueResult();
-    result.setProviderBillNumber(
-      this.asString(bill.number) ?? this.asString(bill.name),
-    );
-    result.setCufe(this.asString(bill.cufe) ?? this.asString(bill.cude));
-    result.setQrUrl(
-      this.asString(links.qr) ??
-        this.asString(bill.qr) ??
-        this.asString(bill.qr_image),
-    );
-    result.setPublicUrl(
-      this.asString(links.public_url) ??
-        this.asString(bill.public_url) ??
-        this.asString(bill.validation_url),
-    );
-    result.setPdfUrl(
-      this.asString(links.pdf_url) ?? this.asString(bill.pdf_url),
-    );
-    result.setXmlUrl(
-      this.asString(links.xml_url) ?? this.asString(bill.xml_url),
-    );
-    result.setRaw(this.response);
-    return result;
-  }
-
-  private bill(): Record<string, unknown> {
-    const data = this.response.data ?? {};
-    return (data.bill ?? data) as Record<string, unknown>;
-  }
-
-  private asString(value: unknown): string | undefined {
-    if (value === undefined || value === null) {
-      return undefined;
-    }
-    return String(value);
-  }
-}
+/** «pure» — Response → IssueResult inmutable. */
+export const readFactusResponse = (
+  response: FactusBillResponse,
+): IssueResult => {
+  const bill = pickBill(response);
+  const links = (bill.links ?? {}) as Record<string, unknown>;
+  return new IssueResult({
+    providerBillNumber: asString(bill.number) ?? asString(bill.name),
+    cufe: asString(bill.cufe) ?? asString(bill.cude),
+    qrUrl: asString(links.qr) ?? asString(bill.qr) ?? asString(bill.qr_image),
+    publicUrl:
+      asString(links.public_url) ??
+      asString(bill.public_url) ??
+      asString(bill.validation_url),
+    pdfUrl: asString(links.pdf_url) ?? asString(bill.pdf_url),
+    xmlUrl: asString(links.xml_url) ?? asString(bill.xml_url),
+    raw: response,
+  });
+};

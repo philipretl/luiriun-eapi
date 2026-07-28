@@ -1,0 +1,42 @@
+classDiagram
+    direction LR
+    note for NamedReaction "InvoiceReaction = (event) -> Promise<void> es «lambda» (M4): una reacción es una FUNCION, no una interfaz de un metodo envuelta en clase. NamedReaction conserva 'name' para /health (decision guiada)."
+    class NamedReaction {
+        <<value · immutable>>
+        +name: string
+        +react: InvoiceReaction
+    }
+    class InvoiceEventsSubject {
+        -reactions: NamedReaction[]
+        +registered() string[]
+        +notifyProcessed(event) Promise~void~
+    }
+    class customerInvoiceEmailReaction {
+        <<factory · pure>>
+        +create(mailer) NamedReaction
+    }
+    class sellerInvoiceEmailReaction {
+        <<factory · pure>>
+        +create(mailer) NamedReaction
+    }
+    class InvoiceEmail {
+        <<abstract>>
+        +render() RenderedEmail
+        +baseLayout(title, body) string
+        +money(total) string
+    }
+    class CustomerInvoiceEmail {
+        +render() RenderedEmail
+    }
+    class SellerInvoiceEmail {
+        +render() RenderedEmail
+    }
+
+    InvoiceEventsSubject o--> NamedReaction : notifica (aislada)
+    customerInvoiceEmailReaction ..> NamedReaction : produce
+    sellerInvoiceEmailReaction ..> NamedReaction : produce
+    InvoiceEmail <|-- CustomerInvoiceEmail
+    InvoiceEmail <|-- SellerInvoiceEmail
+    customerInvoiceEmailReaction ..> CustomerInvoiceEmail : usa
+    sellerInvoiceEmailReaction ..> SellerInvoiceEmail : usa
+    note for InvoiceEmail "El renderizado (Template Method) sigue en OO: jerarquia estable, cuerpo puro. No toda pieza cambia de paradigma (M6)."

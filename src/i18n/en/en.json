@@ -24,5 +24,15 @@
       "duplicate": "An invoice with that idempotency key already exists",
       "cannot_delete_validated": "A DIAN-validated invoice cannot be deleted"
     }
+  },
+  "credit_notes": {
+    "success": {
+      "enqueued": "Credit note enqueued for issuance",
+      "found": "Credit note(s) found"
+    },
+    "errors": {
+      "not_found": "Credit note not found",
+      "duplicate": "A credit note with that idempotency key already exists"
+    }
   }
 }

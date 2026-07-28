@@ -1,0 +1,44 @@
+classDiagram
+    direction LR
+
+    class Invoice {
+        -referenceCode
+        +fromDto(dto)$ Invoice
+        +setNumberingRange(id)
+    }
+    class CreditNote {
+        -referenceCode
+        -correctionConceptCode
+        -billNumber
+        -customizationId
+        +fromDto(dto)$ CreditNote
+        +setNumberingRange(id)
+        +get customer() Customer
+    }
+    class Customer
+    class InvoiceItem
+    class Tax
+    class PaymentDetail
+
+    class IssueResult {
+        <<ValueObject>>
+        +providerBillNumber
+        +cufe
+    }
+    class CreditNoteResult {
+        <<ValueObject>>
+        +creditNoteNumber
+        +cude
+        +pdfUrl
+    }
+
+    Invoice o-- Customer
+    Invoice o-- "many" InvoiceItem
+    Invoice o-- "many" PaymentDetail
+    CreditNote o-- "0..1" Customer : REUSA
+    CreditNote o-- "many" InvoiceItem : REUSA
+    CreditNote o-- "many" PaymentDetail : REUSA
+    InvoiceItem o-- "many" Tax
+
+    note for CreditNote "Entidad con identidad (Criterio 1.1).\nReúsa los objetos de valor de la factura\n(modularidad, Criterio 3.1). NUEVO"
+    note for CreditNoteResult "{immutable} · Object.freeze\ncude en vez de cufe. NUEVO"

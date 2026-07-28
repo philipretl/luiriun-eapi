@@ -1,0 +1,61 @@
+classDiagram
+    direction LR
+    class Invoice {
+        -_tenantId: string
+        -_referenceCode: string
+        -_numberingRangeId: number
+        -_customer: Customer
+        -_items: InvoiceItem[]
+        -_paymentDetails: PaymentDetail[]
+        +fromDto(dto)$ Invoice
+        +setNumberingRange(id: number) void
+        +get tenantId() string
+        +get referenceCode() string
+        +get customer() Customer
+        +get items() InvoiceItem[]
+    }
+    class Customer {
+        -_identification: string
+        -_names: string
+        -_email: string
+        +get identification() string
+        +get email() string
+    }
+    class InvoiceItem {
+        -_codeReference: string
+        -_quantity: number
+        -_price: number
+        -_taxes: Tax[]
+        +get quantity() number
+        +get taxes() Tax[]
+    }
+    class Tax {
+        -_code: string
+        -_rate: string
+        +get code() string
+        +get rate() string
+    }
+    class PaymentDetail {
+        +get paymentForm() number
+        +get amount() number
+    }
+    class IssueResult {
+        -_providerBillNumber: string
+        -_cufe: string
+        -_raw: unknown
+        +setProviderBillNumber(v) void
+        +setCufe(v) void
+        +setRaw(v) void
+        +get providerBillNumber() string
+        +get cufe() string
+    }
+    class InvoiceStatusResult {
+        -_providerBillNumber: string
+        -_status: string
+        +get status() string
+    }
+
+    Invoice "1" *--> "1" Customer
+    Invoice "1" *--> "*" InvoiceItem
+    Invoice "1" *--> "*" PaymentDetail
+    InvoiceItem "1" *--> "*" Tax

@@ -18,6 +18,7 @@ import { EmailModule } from './email/email.module';
 import { ObserversModule } from './observers/observers.module';
 import { CallbackModule } from './callbacks/callback.module';
 import { InvoiceModule } from './invoices/invoice.module';
+import { CreditNoteModule } from './credit-notes/credit-note.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { S2sAuthGuard } from './common/guards/s2s-auth.guard';
 
@@ -70,6 +71,7 @@ import { S2sAuthGuard } from './common/guards/s2s-auth.guard';
     CallbackModule,
     ProvidersModule,
     InvoiceModule,
+    CreditNoteModule,
     HealthModule,
   ],
   providers: [

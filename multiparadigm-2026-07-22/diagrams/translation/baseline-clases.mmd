@@ -1,0 +1,26 @@
+classDiagram
+    direction LR
+    note for FactusRequestBuilder "Transformacion Invoice -> FactusBillRequest\nimplementada como clase por-instancia\ncon metodos privados y bucles for imperativos"
+    class FactusRequestBuilder {
+        -invoice: Invoice
+        +build() FactusBillRequest
+        -buildCustomer() FactusCustomer
+        -buildItems() FactusItem[]
+        -buildPaymentDetails() FactusPaymentDetail[]
+        -formatNumber(value, fallback) string
+    }
+    class FactusResponseReader {
+        -response: FactusBillResponse
+        +toResult() IssueResult
+        -bill() Record
+        -asString(value) string
+    }
+    class Invoice
+    class FactusBillRequest
+    class FactusBillResponse
+    class IssueResult
+
+    Invoice ..> FactusRequestBuilder : input
+    FactusRequestBuilder ..> FactusBillRequest : output
+    FactusBillResponse ..> FactusResponseReader : input
+    FactusResponseReader ..> IssueResult : output

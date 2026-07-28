@@ -1,0 +1,35 @@
+classDiagram
+    direction LR
+
+    class InvoiceController {
+        +create(dto, idempotencyKey) 202
+        +findById(id)
+        +delete(id)
+    }
+    class InvoiceService {
+        +enqueue(dto, key) EnqueueResult
+        +delete(id)
+    }
+    class IInvoiceRepository {
+        <<interface>>
+        +create(data)
+        +saveResult(id, result)
+        +addEvent(id, type)
+    }
+    class InvoiceIssueProcessor {
+        +process(job)
+    }
+    class InvoiceEventsSubject {
+        +notifyProcessed(event)
+    }
+    class CallbackService {
+        +notify(url, payload)
+    }
+
+    InvoiceController --> InvoiceService
+    InvoiceService --> IInvoiceRepository
+    InvoiceService --> BullMQ_Queue : add(job)
+    InvoiceIssueProcessor --> IInvoiceRepository
+    InvoiceIssueProcessor --> InvoiceEventsSubject
+    InvoiceIssueProcessor --> CallbackService
+    InvoiceIssueProcessor ..> ProviderOperations : issueInvoice

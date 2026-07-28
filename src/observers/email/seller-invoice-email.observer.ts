@@ -1,29 +1,26 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { MailerService } from '../../email/mailer.service';
-import {
-  IInvoiceObserver,
-  InvoiceProcessedEvent,
-} from '../invoice-observer.interface';
+import { NamedReaction } from '../invoice-observer.interface';
 import { SellerInvoiceEmail } from './invoice-email';
 
 /**
- * Observer that sends the processed-invoice email to the SELLER.
+ * Reacción (M4) que envía el correo de factura procesada al VENDEDOR. Fábrica:
+ * recibe el `MailerService` y devuelve una `NamedReaction` (función + nombre).
  */
-@Injectable()
-export class SellerInvoiceEmailObserver implements IInvoiceObserver {
-  readonly name = 'seller-invoice-email';
-  private readonly logger = new Logger(SellerInvoiceEmailObserver.name);
+const logger = new Logger('seller-invoice-email');
 
-  constructor(private readonly mailer: MailerService) {}
-
-  async onInvoiceProcessed(event: InvoiceProcessedEvent): Promise<void> {
+export const sellerInvoiceEmailReaction = (
+  mailer: MailerService,
+): NamedReaction => ({
+  name: 'seller-invoice-email',
+  react: async (event) => {
     if (!event.seller.email) {
-      this.logger.warn(
+      logger.warn(
         `Factura ${event.referenceCode}: el vendedor no tiene email; se omite el correo.`,
       );
       return;
     }
     const { subject, html } = new SellerInvoiceEmail(event).render();
-    await this.mailer.send({ to: event.seller.email, subject, html });
-  }
-}
+    await mailer.send({ to: event.seller.email, subject, html });
+  },
+});

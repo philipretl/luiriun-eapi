@@ -66,6 +66,63 @@ model Invoice {
   @@map("invoices")
 }
 
+/// Nota crédito emitida (o en proceso de emisión) hacia un proveedor. Corrige
+/// una factura previa (billNumber) con un concepto de corrección DIAN.
+model CreditNote {
+  id             String        @id @default(uuid())
+  tenantId       String
+  provider       String
+  idempotencyKey String        @unique
+  referenceCode  String
+  correctionConceptCode String
+  customizationId       String?
+  billNumber            String?
+  status         InvoiceStatus @default(PENDING)
+
+  // Payload canónico de entrada, para reintentos y auditoría.
+  requestPayload Json
+
+  // Resultado del proveedor.
+  providerCreditNoteNumber String?
+  cude                     String?  @db.VarChar(255)
+  qrUrl                    String?  @db.Text
+  publicUrl                String?  @db.Text
+  pdfUrl                   String?  @db.Text
+  xmlUrl                   String?  @db.Text
+  providerRawResponse      Json?
+  errorCode                String?
+  errorMessage             String?  @db.Text
+
+  attempts       Int            @default(0)
+  callbackUrl    String?        @db.Text
+  callbackStatus CallbackStatus @default(NONE)
+  issuedAt       DateTime?
+
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events CreditNoteEvent[]
+
+  @@index([tenantId, status])
+  @@index([provider, providerCreditNoteNumber])
+  @@index([referenceCode])
+  @@map("credit_notes")
+}
+
+/// Bitácora de eventos de una nota crédito (event log de auditoría).
+model CreditNoteEvent {
+  id           String     @id @default(uuid())
+  creditNoteId String
+  creditNote   CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  type         String
+  detail       Json?
+  createdAt    DateTime   @default(now())
+
+  @@index([creditNoteId])
+  @@map("credit_note_events")
+}
+
 /// Bitácora de eventos de una factura (event log de auditoría).
 model InvoiceEvent {
   id        String   @id @default(uuid())

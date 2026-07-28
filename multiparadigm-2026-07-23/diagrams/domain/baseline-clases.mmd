@@ -1,0 +1,41 @@
+classDiagram
+    direction LR
+
+    class Invoice {
+        -referenceCode
+        -numberingRangeId
+        +fromDto(dto)$ Invoice
+        +setNumberingRange(id)
+        +get customer() Customer
+        +get items() InvoiceItem[]
+    }
+    class Customer {
+        -identification
+        +get identification() string
+    }
+    class InvoiceItem {
+        -codeReference
+        -quantity
+        +get taxes() Tax[]
+    }
+    class Tax {
+        -code
+        -rate
+    }
+    class PaymentDetail {
+        -paymentForm
+        -amount
+    }
+    class IssueResult {
+        +providerBillNumber
+        +cufe
+        +pdfUrl
+    }
+    class InvoiceStatusResult {
+        +status
+    }
+
+    Invoice o-- Customer
+    Invoice o-- "many" InvoiceItem
+    Invoice o-- "many" PaymentDetail
+    InvoiceItem o-- "many" Tax

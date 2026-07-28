@@ -1,72 +1,39 @@
 /**
  * Resultado canónico de la emisión de una factura ante un proveedor/DIAN.
- * Objeto de dominio OO con estado encapsulado: el adaptador lo construye
- * imperativamente vía setters (ver `FactusResponseReader`) y el resto del
- * sistema lo consume por getters.
+ *
+ * «ValueObject» {immutable} — objeto de **valor sin identidad** (Criterio 1.1):
+ * se construye una sola vez a partir de sus propiedades y no muta después. El
+ * adaptador lo produce con {@link readFactusResponse} (función pura) y el resto
+ * del sistema lo consume por propiedades de solo lectura.
  */
+export interface IssueResultProps {
+  providerBillNumber?: string;
+  cufe?: string;
+  qrUrl?: string;
+  publicUrl?: string;
+  pdfUrl?: string;
+  xmlUrl?: string;
+  raw?: unknown;
+}
+
 export class IssueResult {
-  private _providerBillNumber?: string;
-  private _cufe?: string;
-  private _qrUrl?: string;
-  private _publicUrl?: string;
-  private _pdfUrl?: string;
-  private _xmlUrl?: string;
-  private _raw: unknown = null;
-
-  setProviderBillNumber(value: string | undefined): void {
-    this._providerBillNumber = value;
-  }
-
-  setCufe(value: string | undefined): void {
-    this._cufe = value;
-  }
-
-  setQrUrl(value: string | undefined): void {
-    this._qrUrl = value;
-  }
-
-  setPublicUrl(value: string | undefined): void {
-    this._publicUrl = value;
-  }
-
-  setPdfUrl(value: string | undefined): void {
-    this._pdfUrl = value;
-  }
-
-  setXmlUrl(value: string | undefined): void {
-    this._xmlUrl = value;
-  }
-
-  setRaw(value: unknown): void {
-    this._raw = value;
-  }
-
-  get providerBillNumber(): string | undefined {
-    return this._providerBillNumber;
-  }
-
-  get cufe(): string | undefined {
-    return this._cufe;
-  }
-
-  get qrUrl(): string | undefined {
-    return this._qrUrl;
-  }
-
-  get publicUrl(): string | undefined {
-    return this._publicUrl;
-  }
-
-  get pdfUrl(): string | undefined {
-    return this._pdfUrl;
-  }
-
-  get xmlUrl(): string | undefined {
-    return this._xmlUrl;
-  }
-
+  readonly providerBillNumber?: string;
+  readonly cufe?: string;
+  readonly qrUrl?: string;
+  readonly publicUrl?: string;
+  readonly pdfUrl?: string;
+  readonly xmlUrl?: string;
   /** Respuesta cruda del proveedor (para auditoría/persistencia). */
-  get raw(): unknown {
-    return this._raw;
+  readonly raw: unknown;
+
+  constructor(props: IssueResultProps = {}) {
+    this.providerBillNumber = props.providerBillNumber;
+    this.cufe = props.cufe;
+    this.qrUrl = props.qrUrl;
+    this.publicUrl = props.publicUrl;
+    this.pdfUrl = props.pdfUrl;
+    this.xmlUrl = props.xmlUrl;
+    this.raw = props.raw ?? null;
+    Object.freeze(this);
   }
 }

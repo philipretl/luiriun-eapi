@@ -167,6 +167,8 @@ relaciones. Un diagrama por subdominio independiente. Embebe cada `.svg` y enlaz
 ```markdown
 ## 7. Métricas del proceso agéntico
 - Propuestas por fase · Decisiones autónomas vs guiadas · Tasa de aceptación · Intervenciones humanas
+- **Paridad de diagramas:** `k/k` módulos intervenidos con su «después» (debe ser total; si no, lista
+  los pendientes con su comando de render)
 ```
 
 ```markdown
@@ -176,7 +178,26 @@ relaciones. Un diagrama por subdominio independiente. Embebe cada `.svg` y enlaz
 
 ---
 
-## Regla
+## Regla — completitud de archivos
 
 **No omitas archivos.** Si una sección no aplica, créala igualmente con «N/A — motivo». El
 directorio debe ser autocontenido y auditable sin necesidad de releer la conversación de consola.
+
+## Regla — paridad de diagramas `baseline ↔ after` (obligatoria)
+
+**Todo módulo intervenido en la Fase 5 debe tener su diagrama «después».** Por cada módulo `<m>` que
+reciba una propuesta aprobada/aplicada (o código «después» concreto) existen, como mínimo:
+
+```
+diagrams/<m>/baseline-clases.{mmd,svg}   # foto neutra (Fase 1)
+diagrams/<m>/after-clases.{mmd,svg}      # con el perfil de la técnica (Fase 5) — OBLIGATORIO
+```
+
+- La cláusula «si procede» **no exime** el `after`: si el módulo se modifica, su «después» es
+  obligatorio y se **embebe** en `5-refactorizacion.md` §5.3.
+- **Chequeo de paridad antes de cerrar:** para cada módulo con `baseline-*.svg` que haya sido tocado,
+  verifica que existe su `after-clases.svg` (o el pendiente de render anotado en `README.md` con el
+  comando). Reporta `k/k módulos con «después»` en `README.md`. Si falta alguno, genéralo antes de
+  entregar. **Nunca** marques un `.svg` como renderizado si el archivo no existe.
+- Módulos **no** intervenidos no requieren `after` (solo `baseline`). Un `after` sin cambios reales de
+  diseño es ruido: la regla exige paridad **solo** para lo que se tocó.
