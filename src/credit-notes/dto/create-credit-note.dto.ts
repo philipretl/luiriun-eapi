@@ -51,6 +51,19 @@ export class CreateCreditNoteDto {
   @IsString()
   billNumber?: string;
 
+  /**
+   * CUFE de la factura corregida. Requerido por Matias
+   * (`billing_reference.uuid`); Factus lo ignora (lo resuelve el proveedor).
+   */
+  @IsOptional()
+  @IsString()
+  referencedInvoiceUuid?: string;
+
+  /** Fecha (YYYY-MM-DD) de la factura corregida (Matias `billing_reference.date`). */
+  @IsOptional()
+  @IsString()
+  referencedInvoiceDate?: string;
+
   // Optional: the microservice resolves the "Nota Crédito" range automatically.
   @IsOptional()
   @IsInt()

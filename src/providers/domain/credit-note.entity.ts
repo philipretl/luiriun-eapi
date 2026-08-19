@@ -25,6 +25,8 @@ export class CreditNote {
   private readonly _correctionConceptCode: string;
   private readonly _customizationId?: string;
   private readonly _billNumber?: string;
+  private readonly _referencedInvoiceUuid?: string;
+  private readonly _referencedInvoiceDate?: string;
   private _numberingRangeId?: number;
   private readonly _sendEmail?: boolean;
   private readonly _observation?: string;
@@ -41,6 +43,8 @@ export class CreditNote {
     customer?: Customer;
     customizationId?: string;
     billNumber?: string;
+    referencedInvoiceUuid?: string;
+    referencedInvoiceDate?: string;
     numberingRangeId?: number;
     sendEmail?: boolean;
     observation?: string;
@@ -50,6 +54,8 @@ export class CreditNote {
     this._correctionConceptCode = params.correctionConceptCode;
     this._customizationId = params.customizationId;
     this._billNumber = params.billNumber;
+    this._referencedInvoiceUuid = params.referencedInvoiceUuid;
+    this._referencedInvoiceDate = params.referencedInvoiceDate;
     this._customer = params.customer;
     this._items = params.items;
     this._paymentDetails = params.paymentDetails;
@@ -126,6 +132,8 @@ export class CreditNote {
       correctionConceptCode: dto.correctionConceptCode,
       customizationId: dto.customizationId,
       billNumber: dto.billNumber,
+      referencedInvoiceUuid: dto.referencedInvoiceUuid,
+      referencedInvoiceDate: dto.referencedInvoiceDate,
       numberingRangeId: dto.numberingRangeId,
       sendEmail: dto.sendEmail,
       observation: dto.observation,
@@ -161,6 +169,19 @@ export class CreditNote {
   /** Número de la factura corregida (p. ej. "SETP990002519"). */
   get billNumber(): string | undefined {
     return this._billNumber;
+  }
+
+  /**
+   * CUFE de la factura corregida. Matias lo exige en `billing_reference.uuid`;
+   * Factus lo resuelve del lado del proveedor y lo ignora.
+   */
+  get referencedInvoiceUuid(): string | undefined {
+    return this._referencedInvoiceUuid;
+  }
+
+  /** Fecha (YYYY-MM-DD) de la factura corregida (Matias `billing_reference.date`). */
+  get referencedInvoiceDate(): string | undefined {
+    return this._referencedInvoiceDate;
   }
 
   get numberingRangeId(): number | undefined {

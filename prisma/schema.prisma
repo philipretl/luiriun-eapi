@@ -136,6 +136,24 @@ model InvoiceEvent {
   @@map("invoice_events")
 }
 
+/// Consecutivo de numeración de Matias por (tenant, tipo de documento, prefijo).
+/// A diferencia de Factus (que numera por numbering_range_id del lado del
+/// proveedor), Matias exige el document_number en el request; el microservicio lo
+/// lleva aquí e incrementa de forma atómica (SELECT ... FOR UPDATE vía Prisma
+/// update increment) para que jobs concurrentes obtengan números distintos.
+model MatiasConsecutive {
+  id           String   @id @default(uuid())
+  tenantId     String
+  documentType String // 'invoice' | 'credit_note'
+  prefix       String
+  current      Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, documentType, prefix])
+  @@map("matias_consecutives")
+}
+
 /// Caché de catálogos del proveedor (municipios, tributos, unidades, rangos…).
 model ProviderCatalog {
   id         String   @id @default(uuid())

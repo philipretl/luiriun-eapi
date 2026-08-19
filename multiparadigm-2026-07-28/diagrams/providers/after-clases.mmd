@@ -1,0 +1,96 @@
+%% Después — módulo providers (CON el perfil de la técnica multiparadigma).
+%% El núcleo es idéntico al baseline; el delta es aditivo: MatiasProvider como
+%% segunda «algebra»-instancia con sus funciones «pure» y sus «service».
+%% (Estereotipos del perfil anotados; Mermaid admite una anotacion por clase,
+%%  el resto del perfil va en el nombre del miembro o en este comentario.)
+classDiagram
+    class ProviderCapabilities {
+        <<algebra>>
+        +key: string
+        +issuePath: string
+        +creditNotePath: string
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toCreditNoteRequest(cn) Promise
+        +fromCreditNoteResponse(raw) CreditNoteResult
+    }
+
+    class Operations {
+        <<module>>
+        +issueInvoice_pure(cap, invoice)
+        +issueCreditNote_pure(cap, creditNote)
+    }
+
+    class FactusProvider {
+        <<algebra>>
+        +key = "factus"
+    }
+
+    class MatiasProvider {
+        <<algebra>>
+        +key = "matias"
+        -defaults: MatiasProviderDefaults
+        +toRequest(invoice) Promise
+        +toCreditNoteRequest(cn) Promise
+        +fromResponse(raw) IssueResult
+        +fromCreditNoteResponse(raw) CreditNoteResult
+    }
+
+    class MatiasAuthService {
+        <<service>>
+        +getToken() string
+    }
+    class MatiasConsecutiveService {
+        <<service>>
+        +next_entity_tenant_tipo_prefijo(startAt) Promise
+    }
+    class MatiasProviderDefaults {
+        <<ValueObject immutable>>
+        +taxIdByCode(code) string
+    }
+
+    class MatiasTotals {
+        <<pure module>>
+        +lineExtension(item)
+        +lineTaxTotals(item, taxId)
+        +legalMonetaryTotals(lines)
+        +aggregateTaxTotals(lines)
+    }
+    class MatiasSections {
+        <<pure module>>
+        +buildCustomer(c, d)
+        +buildLines(items, d)
+        +buildPayments(det, total, d)
+    }
+    class MatiasBuilders {
+        <<pure module>>
+        +buildMatiasInvoiceRequest(...)
+        +buildMatiasCreditNoteRequest(...)
+    }
+    class MatiasReaders {
+        <<pure module>>
+        +readMatiasResponse(raw) IssueResult
+        +readMatiasCreditNoteResponse(raw) CreditNoteResult
+    }
+
+    class IssueResult {
+        <<ValueObject immutable>>
+    }
+    class CreditNoteResult {
+        <<ValueObject immutable>>
+    }
+
+    FactusProvider ..|> ProviderCapabilities
+    MatiasProvider ..|> ProviderCapabilities
+    Operations ..> ProviderCapabilities : interprets
+
+    MatiasProvider --> MatiasAuthService
+    MatiasProvider --> MatiasConsecutiveService
+    MatiasProvider --> MatiasProviderDefaults
+    MatiasProvider ..> MatiasBuilders
+    MatiasProvider ..> MatiasReaders
+    MatiasBuilders ..> MatiasSections
+    MatiasBuilders ..> MatiasTotals
+    MatiasSections ..> MatiasTotals
+    MatiasReaders ..> IssueResult
+    MatiasReaders ..> CreditNoteResult

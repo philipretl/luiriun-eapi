@@ -1,0 +1,59 @@
+%% Línea base — módulo providers (UML estándar neutro, sin el perfil de la técnica).
+%% Estado ANTES de la intervención: el álgebra con un solo proveedor concreto (Factus).
+classDiagram
+    class ProviderCapabilities {
+        <<interface>>
+        +key: string
+        +issuePath: string
+        +creditNotePath: string
+        +statusPath(n) string
+        +deletePath(ref) string
+        +post(path, body) Promise
+        +get(path) Promise
+        +del(path) Promise
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toCreditNoteRequest(cn) Promise
+        +fromCreditNoteResponse(raw) CreditNoteResult
+        +toStatus(n, raw) InvoiceStatusResult
+        +pdf(n) Promise
+    }
+
+    class FactusProvider {
+        +key = "factus"
+        -http: AxiosInstance
+        +toRequest(invoice) Promise
+        +fromResponse(raw) IssueResult
+        +toCreditNoteRequest(cn) Promise
+        +fromCreditNoteResponse(raw) CreditNoteResult
+    }
+
+    class FactusAuthService {
+        +getToken() Promise
+        +invalidate() void
+    }
+
+    class InvoiceProviderContext {
+        -providers: Record
+        +resolve(key) ProviderCapabilities
+        +available() string[]
+    }
+
+    class Operations {
+        <<module>>
+        +issueInvoice(cap, invoice)
+        +issueCreditNote(cap, creditNote)
+        +getInvoice(cap, n)
+        +deleteInvoice(cap, ref)
+        +downloadPdf(cap, n)
+    }
+
+    class IssueResult
+    class CreditNoteResult
+
+    FactusProvider ..|> ProviderCapabilities
+    FactusProvider --> FactusAuthService
+    InvoiceProviderContext --> ProviderCapabilities : resolves
+    Operations ..> ProviderCapabilities : interprets
+    Operations ..> IssueResult
+    Operations ..> CreditNoteResult

@@ -73,6 +73,31 @@ export class EnvironmentVariables {
   @IsOptional()
   FACTUS_PASSWORD?: string;
 
+  // Matias (optional at bootstrap; the provider validates presence when used).
+  @IsString()
+  @IsOptional()
+  MATIAS_BASE_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  MATIAS_ACCESS_TOKEN?: string;
+
+  @IsString()
+  @IsOptional()
+  MATIAS_INVOICE_RESOLUTION?: string;
+
+  @IsString()
+  @IsOptional()
+  MATIAS_INVOICE_PREFIX?: string;
+
+  @IsString()
+  @IsOptional()
+  MATIAS_CREDIT_NOTE_RESOLUTION?: string;
+
+  @IsString()
+  @IsOptional()
+  MATIAS_CREDIT_NOTE_PREFIX?: string;
+
   // Email / SMTP (optional; in dev they point to Mailpit).
   @IsString()
   @IsOptional()

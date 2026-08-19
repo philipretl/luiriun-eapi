@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'nestjs-prisma';
 import { InvoiceProviderContext } from '../providers/provider.context';
 import { InvoiceEventsSubject } from '../observers/invoice-events.subject';
@@ -10,6 +11,7 @@ export interface HealthReport {
   checks: {
     database: 'up' | 'down';
   };
+  activeProvider: string;
   providers: string[];
   observers: string[];
 }
@@ -22,6 +24,7 @@ export interface HealthReport {
 export class HealthService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
     private readonly providerContext: InvoiceProviderContext,
     private readonly invoiceEvents: InvoiceEventsSubject,
   ) {}
@@ -39,6 +42,7 @@ export class HealthService {
       service: 'luriun-einvoicing',
       timestamp: new Date().toISOString(),
       checks: { database },
+      activeProvider: this.config.getOrThrow<string>('defaultProvider'),
       providers: this.providerContext.available(),
       observers: this.invoiceEvents.registered(),
     };

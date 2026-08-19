@@ -5,6 +5,9 @@ import { ProviderCapabilities } from './provider.interface';
 import { FactusProvider } from './factus/factus.provider';
 import { FactusAuthService } from './factus/factus-auth.service';
 import { FactusController } from './factus/factus.controller';
+import { MatiasProvider } from './matias/matias.provider';
+import { MatiasAuthService } from './matias/matias-auth.service';
+import { MatiasConsecutiveService } from './matias/matias-consecutive.service';
 
 /**
  * Registers the Record<string, ProviderCapabilities> consumed by the
@@ -19,19 +22,23 @@ import { FactusController } from './factus/factus.controller';
   providers: [
     FactusAuthService,
     FactusProvider,
+    MatiasAuthService,
+    MatiasConsecutiveService,
+    MatiasProvider,
     {
       provide: INVOICE_PROVIDERS_TOKEN,
       useFactory: (
         factus: FactusProvider,
+        matias: MatiasProvider,
       ): Record<string, ProviderCapabilities> => {
-        const providers: ProviderCapabilities[] = [factus];
+        const providers: ProviderCapabilities[] = [factus, matias];
         const registry: Record<string, ProviderCapabilities> = {};
         for (const provider of providers) {
           registry[provider.key] = provider;
         }
         return registry;
       },
-      inject: [FactusProvider],
+      inject: [FactusProvider, MatiasProvider],
     },
     InvoiceProviderContext,
   ],
